@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 
 export const createHttpServer = () => {
-  createServer((request, response) => {
+  const server = createServer((request, response) => {
     if (request.url === "/health") {
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("OK");
@@ -10,7 +10,9 @@ export const createHttpServer = () => {
 
     response.writeHead(404, { "content-type": "text/plain" });
     response.end("Not found");
-  }).listen();
+  }).listen(8080);
 
-  console.log(`HTTP Server running`);
+  console.log("HTTP Server running");
+
+  return server;
 };

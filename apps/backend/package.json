@@ -14,7 +14,10 @@
     "@repo/config": "^0.0.0",
     "@repo/types": "^0.0.0",
     "@types/node": "^22.20.0",
-    "typescript": "^6.0.3",
-    "tsx": "^4.23.0"
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "ws": "^8.21.0"
   }
 }

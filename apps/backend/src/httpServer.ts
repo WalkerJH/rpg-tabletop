@@ -10,7 +10,7 @@ export const createHttpServer = () => {
 
     response.writeHead(404, { "content-type": "text/plain" });
     response.end("Not found");
-  }).listen(8080);
+  }).listen(8080, "127.0.0.1");
 
   console.log("HTTP Server running");
 

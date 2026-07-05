@@ -1,0 +1,26 @@
+{
+  "name": "@repo/scene",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@repo/utils": "^0.0.0",
+    "pixi.js": "^8.19.0"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "@repo/types": "^0.0.0",
+    "@repo/config": "^0.0.0"
+  }
+}

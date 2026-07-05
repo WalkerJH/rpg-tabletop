@@ -1,0 +1,26 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+
+  user-select: none;
+  border: 1px solid var(--border-2);
+  background: var(--surface-2);
+  width: min-content;
+}
+
+.button:focus-visible {
+  outline-offset: var(--focus-ring-offset);
+}
+
+.button:hover:not(:disabled) {
+  border: 1px solid var(--border-3);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

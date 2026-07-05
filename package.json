@@ -1,0 +1,25 @@
+{
+  "name": "rpg-tabletop",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "npm@11.10.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "build:package": "turbo build --filter=$npm_config_package",
+    "check-types": "turbo check-types",
+    "fix": "turbo fix"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "turbo": "^2.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.1": true
+  }
+}

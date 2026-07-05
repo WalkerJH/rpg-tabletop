@@ -1,0 +1,15 @@
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.option:focus-visible {
+  outline-offset: var(--focus-ring-offset);
+}
+
+.option[aria-pressed="true"] {
+  background: var(--surface-3);
+  border: 1px solid var(--border-3);
+  opacity: 1;
+}

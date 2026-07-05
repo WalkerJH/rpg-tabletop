@@ -1,0 +1,21 @@
+{
+  "name": "@repo/utils",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "@repo/config": "^0.0.0"
+  }
+}

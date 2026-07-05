@@ -1,0 +1,55 @@
+:root {
+  --text: hsl(0 0 100%);
+  --page-bg: black;
+  --surface-1: hsl(220 40% 5%);
+  --surface-2: hsl(220 40% 10%);
+  --surface-3: hsl(220 40% 24%);
+  --border-1: hsl(220 20% 30%);
+  --border-2: hsl(220 20% 50%);
+  --border-3: hsl(220 20% 70%);
+  --accent: hsl(220 90% 50%);
+
+  --font-size-1: 1rem;
+  --font-size-2: 1.2rem;
+
+  --space-1: 0.2rem;
+  --space-2: 0.4rem;
+  --space-3: 0.6rem;
+  --space-4: 1rem;
+  --space-5: 2rem;
+
+  --radius-sm: 0.125rem;
+  --size-control: 1rem;
+  --size-icon-sm: 1.5rem;
+  --size-icon-md: 2.25rem;
+  --width-field-sm: 6rem;
+  --max-width-readout: 12rem;
+
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --ring-strong: 3px;
+}
+
+html {
+  font-family: "Inter", sans-serif;
+  color: var(--text);
+
+  height: 100%;
+  overflow: hidden;
+  background: var(--page-bg);
+}
+
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  min-height: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  color: inherit;
+  font: inherit;
+}

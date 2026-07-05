@@ -1,0 +1,20 @@
+{
+  "name": "@repo/backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@repo/config": "^0.0.0",
+    "@repo/types": "^0.0.0",
+    "@types/node": "^22.20.0",
+    "typescript": "^6.0.3",
+    "tsx": "^4.23.0"
+  }
+}

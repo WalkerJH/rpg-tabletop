@@ -1,0 +1,3 @@
+- Use HSL Colors.
+- Prever preset variables.
+- Avoid magic numbers.

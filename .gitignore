@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment / local
+.env
+.env.local
+.env.*.local
+
+# Turbo
+.turbo/
+
+# Logs and caches
+npm-debug.log*
+.cache
+
+# Test coverage
+coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db

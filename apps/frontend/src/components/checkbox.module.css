@@ -1,0 +1,19 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.input {
+  width: var(--size-control);
+  height: var(--size-control);
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent);
+  outline-offset: var(--focus-ring-offset);
+}

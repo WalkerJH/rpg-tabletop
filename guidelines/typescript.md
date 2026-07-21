@@ -1,6 +1,0 @@
-- **Prefer arrow functions over regular functions.** For example: `fn = () => { ... }`. Use regular functions only for class methods and when absolutely necessary.
-- **Avoid over-commenting.** Only add comments in the following places:
-  - Concise JSDoc comments for reusable shared components/modules/functions.
-  - Explanatory comments for moderate-to-high-complexity mathematical functions and algorithms.
-  - Explanatory comments for nonstandard usage of libraries or APIs.
-  - TODO to track what needs to be implemented in the future.

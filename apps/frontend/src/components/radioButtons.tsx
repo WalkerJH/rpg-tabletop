@@ -1,4 +1,4 @@
-import { For, type JSX, splitProps } from "solid-js";
+import type { HTMLAttributes } from "react";
 import { WebUtils } from "../webUtils";
 import styles from "./radioButtons.module.css";
 
@@ -14,45 +14,43 @@ export type RadioButtonsProps<T extends string = string> = {
   value: T;
   onChange: (value: T) => void;
   className?: string;
-} & Omit<JSX.HTMLAttributes<HTMLDivElement>, "onChange" | "role" | "children">;
+} & Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "role" | "children">;
 
-export const RadioButtons = <T extends string>(props: RadioButtonsProps<T>) => {
-  const [local, divProps] = splitProps(props, [
-    "name",
-    "options",
-    "value",
-    "onChange",
-    "className",
-  ]);
-
+export function RadioButtons<T extends string>({
+  name,
+  options,
+  value,
+  onChange,
+  className,
+  ...divProps
+}: RadioButtonsProps<T>) {
   return (
     <div
       role="radiogroup"
-      class={WebUtils.classes([styles.radiogroup, local.className])}
+      className={WebUtils.classes([styles.radiogroup, className])}
       {...divProps}
     >
-      <For each={local.options}>
-        {(opt) => {
-          const disabled = opt.disabled === true;
-          return (
-            <label
-              class={styles.label}
-              data-disabled={disabled ? true : undefined}
-            >
-              <input
-                type="radio"
-                class={styles.input}
-                name={local.name}
-                value={opt.value}
-                checked={local.value === opt.value}
-                disabled={disabled}
-                onChange={() => local.onChange(opt.value)}
-              />
-              <span>{opt.label}</span>
-            </label>
-          );
-        }}
-      </For>
+      {options.map((opt) => {
+        const disabled = opt.disabled === true;
+        return (
+          <label
+            key={opt.value}
+            className={styles.label}
+            data-disabled={disabled ? true : undefined}
+          >
+            <input
+              type="radio"
+              className={styles.input}
+              name={name}
+              value={opt.value}
+              checked={value === opt.value}
+              disabled={disabled}
+              onChange={() => onChange(opt.value)}
+            />
+            <span>{opt.label}</span>
+          </label>
+        );
+      })}
     </div>
   );
-};
+}

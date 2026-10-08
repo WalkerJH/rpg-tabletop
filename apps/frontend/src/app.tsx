@@ -1,16 +1,19 @@
-import { Route, Router } from "@solidjs/router";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { TabletopScene } from "./pages/tabletopScene";
 
+// import { Home } from "./pages/home";
 // import { SessionTabletop } from "./pages/sessionTabletop";
 // import { Tabletop } from "./pages/tabletop";
 
 const App = () => (
-  <Router>
-    <Route path="/" component={TabletopScene} />
-    {/* <Route path="/" component={Home} />
-    <Route path="/tabletop" component={Tabletop} />
-    <Route path="/session/:sessionId" component={SessionTabletop} /> */}
-  </Router>
+  <BrowserRouter>
+    <Routes>
+      <Route path="/" element={<TabletopScene />} />
+      {/* <Route path="/" element={<Home />} />
+      <Route path="/tabletop" element={<Tabletop />} />
+      <Route path="/session/:sessionId" element={<SessionTabletop />} /> */}
+    </Routes>
+  </BrowserRouter>
 );
 
 export default App;

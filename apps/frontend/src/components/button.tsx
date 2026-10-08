@@ -1,18 +1,18 @@
-import { type JSX, splitProps } from "solid-js";
+import type { ButtonHTMLAttributes } from "react";
 import { WebUtils } from "../webUtils";
 import styles from "./button.module.css";
 
-type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
-  className?: string;
-};
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
 
-export const Button = (props: ButtonProps) => {
-  const [local, otherProps] = splitProps(props, ["class", "className", "type"]);
-
+export const Button = ({
+  className,
+  type = "button",
+  ...otherProps
+}: ButtonProps) => {
   return (
     <button
-      type={local.type ?? "button"}
-      class={WebUtils.classes([styles.button, local.class, local.className])}
+      type={type}
+      className={WebUtils.classes([styles.button, className])}
       {...otherProps}
     />
   );

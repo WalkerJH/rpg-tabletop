@@ -1,30 +1,28 @@
-import { createUniqueId, type JSX, Show, splitProps } from "solid-js";
+import { type InputHTMLAttributes, useId } from "react";
 import { WebUtils } from "../webUtils";
 import styles from "./textInput.module.css";
 
-export type TextInputProps = JSX.InputHTMLAttributes<HTMLInputElement> & {
-  className?: string;
+export type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
   label?: string;
 };
 
-export const TextInput = (props: TextInputProps) => {
-  const [local, otherProps] = splitProps(props, [
-    "label",
-    "id",
-    "class",
-    "className",
-  ]);
-  const generatedId = createUniqueId();
-  const id = () => local.id ?? generatedId;
+export const TextInput = ({
+  label,
+  id,
+  className,
+  ...otherProps
+}: TextInputProps) => {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
 
   return (
-    <div class={WebUtils.classes([styles.root, local.class, local.className])}>
-      <Show when={local.label}>
-        <label class={styles.label} for={id()}>
-          {local.label}
+    <div className={WebUtils.classes([styles.root, className])}>
+      {label && (
+        <label className={styles.label} htmlFor={inputId}>
+          {label}
         </label>
-      </Show>
-      <input id={id()} class={styles.input} {...otherProps} />
+      )}
+      <input id={inputId} className={styles.input} {...otherProps} />
     </div>
   );
 };

@@ -11,14 +11,17 @@
   },
   "dependencies": {
     "@repo/scene": "^0.0.0",
-    "@solidjs/router": "^0.15.0",
-    "solid-js": "^1.9.0"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.1"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "vite": "^6.0.0",
-    "vite-plugin-solid": "^2.11.8",
+    "@repo/config": "^0.0.0",
     "@repo/types": "^0.0.0",
-    "@repo/config": "^0.0.0"
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^6.0.3",
+    "vite": "^6.0.0"
   }
 }

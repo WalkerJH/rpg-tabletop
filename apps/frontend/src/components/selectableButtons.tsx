@@ -1,11 +1,11 @@
-import { For, type JSX, splitProps } from "solid-js";
+import type { ReactNode } from "react";
 import { WebUtils } from "../webUtils";
 import { Button } from "./button";
 import styles from "./selectableButtons.module.css";
 
 export type SelectableButtonOption<T extends string = string> = {
   value: T;
-  label: JSX.Element | string;
+  label: ReactNode;
   disabled?: boolean;
 };
 
@@ -19,42 +19,35 @@ export type SelectableButtonsProps<T extends string = string> = {
   className?: string;
 };
 
-export const SelectableButtons = <T extends string>(
-  props: SelectableButtonsProps<T>,
-) => {
-  const [local] = splitProps(props, [
-    "toolbarLabel",
-    "value",
-    "onChange",
-    "options",
-    "className",
-  ]);
-
+export function SelectableButtons<T extends string>({
+  toolbarLabel,
+  value,
+  onChange,
+  options,
+  className,
+}: SelectableButtonsProps<T>) {
   return (
     <div
       role="toolbar"
-      aria-label={local.toolbarLabel}
-      class={WebUtils.classes([styles.fieldset, local.className])}
+      aria-label={toolbarLabel}
+      className={WebUtils.classes([styles.fieldset, className])}
     >
-      <div class={styles.options}>
-        <For each={local.options}>
-          {(opt) => (
-            <Button
-              type="button"
-              className={styles.option}
-              aria-pressed={
-                local.value !== undefined && local.value === opt.value
-              }
-              disabled={opt.disabled}
-              onClick={() => {
-                local.onChange(opt.value);
-              }}
-            >
-              {opt.label}
-            </Button>
-          )}
-        </For>
+      <div className={styles.options}>
+        {options.map((opt) => (
+          <Button
+            key={opt.value}
+            type="button"
+            className={styles.option}
+            aria-pressed={value !== undefined && value === opt.value}
+            disabled={opt.disabled}
+            onClick={() => {
+              onChange(opt.value);
+            }}
+          >
+            {opt.label}
+          </Button>
+        ))}
       </div>
     </div>
   );
-};
+}

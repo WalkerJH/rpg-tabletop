@@ -1,5 +1,5 @@
 import { snapToSquareGrid } from "@repo/utils";
-import { Application, Assets, type Point, type Texture } from "pixi.js";
+import { Application, Assets, type FederatedPointerEvent, type Point, type Texture } from "pixi.js";
 import { imageAssetPaths } from "./constants.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
@@ -20,6 +20,9 @@ export const gridWidth = gridSpaceSize * 10;
 export const gridHeight = gridSpaceSize * 10;
 
 let scene: Scene | null = null;
+let hostElement: HTMLElement | null = null;
+let handleContextMenu: ((e: MouseEvent) => void) | null = null;
+let handleStagePointerDown: ((event: FederatedPointerEvent) => void) | null = null;
 
 export type SceneUpdate = {
   timestamp: number;
@@ -36,9 +39,16 @@ const createObject = (id: string, position: Point, imagePath: string) => {
 };
 
 export const initScene = async (element: HTMLElement) => {
-  element.oncontextmenu = (e) => {
+  if (scene) {
+    throw new Error("Scene is already initialized");
+  }
+
+  hostElement = element;
+
+  handleContextMenu = (e) => {
     e.preventDefault();
   };
+  element.addEventListener("contextmenu", handleContextMenu);
 
   const app = new Application();
   await app.init({
@@ -75,8 +85,7 @@ export const initScene = async (element: HTMLElement) => {
 
   app.stage.addChild(new SquareGrid(gridSpaceSize, gridWidth, gridHeight));
 
-  app.stage.on("pointerdown", async (event) => {
-    if (!app) return;
+  handleStagePointerDown = (event) => {
     if (event.button === 2) {
       const localPosition = event.getLocalPosition(app.stage);
       createObject(
@@ -85,7 +94,8 @@ export const initScene = async (element: HTMLElement) => {
         imageAssetPaths.person,
       );
     }
-  });
+  };
+  app.stage.on("pointerdown", handleStagePointerDown);
 
   return scene;
 };
@@ -95,8 +105,25 @@ export const updateScene = (update: SceneUpdate) => {
 };
 
 export const cleanUpScene = () => {
-  if (scene) {
-    scene.app.destroy(true, { children: true, texture: true });
-    scene.input.keyboard.cleanUp();
+  if (!scene) return;
+
+  if (handleStagePointerDown) {
+    scene.app.stage.off("pointerdown", handleStagePointerDown);
+    handleStagePointerDown = null;
   }
+
+  scene.input.mouse.cleanUp();
+  scene.input.keyboard.cleanUp();
+
+  if (hostElement && handleContextMenu) {
+    hostElement.removeEventListener("contextmenu", handleContextMenu);
+    handleContextMenu = null;
+  }
+
+  scene.app.canvas.remove();
+  scene.app.destroy(true, { children: true, texture: true });
+
+  updateBuffer.length = 0;
+  scene = null;
+  hostElement = null;
 };

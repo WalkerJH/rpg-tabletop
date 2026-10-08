@@ -1,20 +1,41 @@
 import { cleanUpScene, initScene } from "@repo/scene";
-import { onCleanup, onMount } from "solid-js";
+import { useEffect, useRef } from "react";
 
 export const TabletopScene = () => {
-  let sceneContainer!: HTMLDivElement;
+  const sceneContainerRef = useRef<HTMLDivElement>(null);
 
-  onMount(async () => {
-    await initScene(sceneContainer);
-  });
+  const sceneLifecycle = useRef<Promise<void>>(Promise.resolve());
 
-  onCleanup(() => {
-    cleanUpScene();
-  });
+  useEffect(() => {
+    const container = sceneContainerRef.current;
+    if (!container) return;
+
+    let cancelled = false;
+
+    sceneLifecycle.current = sceneLifecycle.current
+      .then(async () => {
+        if (cancelled) return;
+        await initScene(container);
+      })
+      .catch((error) => {
+        console.error("Failed to initialize the tabletop scene", error);
+      });
+
+    return () => {
+      cancelled = true;
+      sceneLifecycle.current = sceneLifecycle.current
+        .then(() => {
+          cleanUpScene();
+        })
+        .catch((error) => {
+          console.error("Failed to clean up the tabletop scene", error);
+        });
+    };
+  }, []);
 
   return (
     <div style={{ height: "100vh", width: "100vw" }}>
-      <div style={{ height: "100%", width: "100%" }} ref={sceneContainer}></div>
+      <div ref={sceneContainerRef} style={{ height: "100%", width: "100%" }} />
     </div>
   );
 };

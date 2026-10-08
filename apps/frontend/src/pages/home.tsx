@@ -1,4 +1,4 @@
-import { useNavigate } from "@solidjs/router";
+import { useNavigate } from "react-router-dom";
 import styles from "./home.module.css";
 
 export const Home = () => {
@@ -9,10 +9,10 @@ export const Home = () => {
   };
 
   return (
-    <main class={styles.root}>
-      <section class={styles.card}>
+    <main className={styles.root}>
+      <section className={styles.card}>
         <h1>Quick Tabletop</h1>
-        <button class={styles.button} onClick={startSession} type="button">
+        <button className={styles.button} onClick={startSession} type="button">
           Start session
         </button>
       </section>

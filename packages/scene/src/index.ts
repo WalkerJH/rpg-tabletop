@@ -1,12 +1,18 @@
 import { snapToSquareGrid } from "@repo/utils";
-import { Application, Assets, type FederatedPointerEvent, type Point, type Texture } from "pixi.js";
-import { imageAssetPaths } from "./constants.js";
+import {
+  Application,
+  Assets,
+  type FederatedPointerEvent,
+  type Point,
+  type Texture,
+} from "pixi.js";
+import { ClientSceneObject } from "./clientSceneObject.js";
+import { imageAssetPaths, sceneRendering } from "./constants.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
-import { SceneObject } from "./sceneObject.js";
 import { SquareGrid } from "./squareGrid.js";
 
-export type Scene = {
+export type ClientScene = {
   input: {
     mouse: Mouse;
     keyboard: Keyboard;
@@ -15,27 +21,22 @@ export type Scene = {
   imageAssets: Record<string, Texture>;
 };
 
-export const gridSpaceSize = 100;
+export const gridSpaceSize = sceneRendering.gridSize;
 export const gridWidth = gridSpaceSize * 10;
 export const gridHeight = gridSpaceSize * 10;
 
-let scene: Scene | null = null;
+let scene: ClientScene | null = null;
 let hostElement: HTMLElement | null = null;
 let handleContextMenu: ((e: MouseEvent) => void) | null = null;
-let handleStagePointerDown: ((event: FederatedPointerEvent) => void) | null = null;
-
-export type SceneUpdate = {
-  timestamp: number;
-  sceneObjectId: string;
-  sceneObjectUpdate: Partial<SceneObject>;
-};
-
-const updateBuffer: Array<SceneUpdate> = [];
+let handleStagePointerDown: ((event: FederatedPointerEvent) => void) | null =
+  null;
 
 const createObject = (id: string, position: Point, imagePath: string) => {
   if (!scene) return;
 
-  scene.app.stage.addChild(new SceneObject(scene, id, position, imagePath));
+  scene.app.stage.addChild(
+    new ClientSceneObject(scene, id, position, imagePath),
+  );
 };
 
 export const initScene = async (element: HTMLElement) => {
@@ -74,6 +75,10 @@ export const initScene = async (element: HTMLElement) => {
     Object.values(imageAssetPaths),
   )) as Record<string, Texture>;
 
+  const ws = new WebSocket("ws://localhost:8080");
+  ws.onopen = () => console.log("WebSocket connected");
+  ws.onmessage = (e) => console.log("WebSocket message:", e.data);
+
   scene = {
     app,
     input: {
@@ -100,10 +105,6 @@ export const initScene = async (element: HTMLElement) => {
   return scene;
 };
 
-export const updateScene = (update: SceneUpdate) => {
-  updateBuffer.push(update);
-};
-
 export const cleanUpScene = () => {
   if (!scene) return;
 
@@ -123,7 +124,6 @@ export const cleanUpScene = () => {
   scene.app.canvas.remove();
   scene.app.destroy(true, { children: true, texture: true });
 
-  updateBuffer.length = 0;
   scene = null;
   hostElement = null;
 };

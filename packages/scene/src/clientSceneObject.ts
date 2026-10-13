@@ -1,3 +1,5 @@
+import type { SceneObject } from "@repo/sharedTypes";
+
 import {
   getDistance,
   lerp,
@@ -13,17 +15,14 @@ import {
   Sprite,
   type Ticker,
 } from "pixi.js";
-import { gridSpaceSize, type Scene } from "./index.js";
+import { sceneRendering } from "./constants.js";
+import { type ClientScene, gridSpaceSize } from "./index.js";
 
 export type SyncState = "client" | "server" | "idle";
 
-const moveSpeed = 10;
-const dragSizeAnimationAmt = 0.08;
-const dragSizeAnimationDur = 60;
+export class ClientSceneObject extends Container {
+  private sceneObject: SceneObject;
 
-// TODO: Split the functionality of the SceneObject (dragging, lerping, size animation, etc)
-
-export class SceneObject extends Container {
   public syncState: SyncState = "idle";
 
   public isSelected = false;
@@ -40,12 +39,13 @@ export class SceneObject extends Container {
   private restScale = 1;
 
   public constructor(
-    private scene: Scene,
+    private scene: ClientScene,
     public id: string,
     position: Point,
     imagePath: string,
   ) {
     super();
+    this.sceneObject = { position, imagePath };
 
     const imageAsset = this.scene.imageAssets[imagePath];
     if (!imageAsset) {
@@ -66,9 +66,9 @@ export class SceneObject extends Container {
     this.restScale = this.scale.x;
     const bounds = this.getLocalBounds();
     this.pivot.set(bounds.width / 2, bounds.height / 2);
-    this.position = position;
+    this.position = this.sceneObject.position;
 
-    this.eventMode = "static";
+    this.eventMode = "dynamic";
 
     this.scene.app.stage.on("pointerdown", this.handleGlobalPointerDown);
     this.scene.app.stage.on("pointerup", this.handleGlobalPointerUp);
@@ -88,9 +88,11 @@ export class SceneObject extends Container {
       }
 
       if (this.syncState === "idle" && !this.isDragging) {
-        // TODO: request access to this sceneObject from the server
-        // server should either respond with "yes" or "no here is actual position"
-        // If the server responds no, call endMouseDrag and move to the server's reported position
+        /**
+         * TODO: request access to this sceneObject from the server
+         * server should either respond with "yes" or "no here is actual position"
+         * If the server responds no, call endMouseDrag and move to the server's reported position
+         */
         this.syncState = "client";
         const localPosition = event.getLocalPosition(this.scene.app.stage);
         this.isDragging = true;
@@ -99,7 +101,8 @@ export class SceneObject extends Container {
           localPosition.y - this.y,
         );
         this.sizeAnimationFrom = this.scale.x;
-        this.sizeAnimationTo = this.restScale + dragSizeAnimationAmt;
+        this.sizeAnimationTo =
+          this.restScale + sceneRendering.dragSizeAnimationAmt;
         this.sizeAnimationProgress = 0;
       }
     }
@@ -120,7 +123,10 @@ export class SceneObject extends Container {
 
   private handleGlobalPointerUp = (event: FederatedPointerEvent) => {
     if (this.isDragging && event.button === 0 && this.syncState === "client") {
-      this.destination = snapToSquareGrid(this.position, gridSpaceSize);
+      this.destination = snapToSquareGrid(
+        this.sceneObject.position,
+        gridSpaceSize,
+      );
       this.isDragging = false;
       this.dragOffset = null;
       this.sizeAnimationFrom = this.scale.x;
@@ -147,44 +153,52 @@ export class SceneObject extends Container {
     }
 
     if (this.destination) {
-      if (getDistance(this.destination, this.position) < moveSpeed) {
-        this.position = this.destination;
+      // TODO: send the update to the server
+      if (
+        getDistance(this.destination, this.sceneObject.position) <
+        sceneRendering.moveSpeed
+      ) {
+        this.sceneObject.position = this.destination;
+        this.position = this.sceneObject.position;
         this.destination = null;
         if (this.syncState === "client") {
           this.syncState = "idle";
         }
       } else {
-        this.position = moveTowardsPoint(
-          this.position,
+        this.sceneObject.position = moveTowardsPoint(
+          this.sceneObject.position,
           this.destination,
-          ticker.deltaTime * moveSpeed,
+          ticker.deltaTime * sceneRendering.moveSpeed,
         );
+        this.position = this.sceneObject.position;
       }
     }
 
     if (this.syncState === "client" && this.isDragging) {
       const mousePosition = this.scene.input.mouse.position;
       if (mousePosition) {
-        this.position = {
-          x: mousePosition.x - (this.dragOffset?.x ?? 0),
-          y: mousePosition.y - (this.dragOffset?.y ?? 0),
-        };
+        this.sceneObject.position = new Point(
+          mousePosition.x - (this.dragOffset?.x ?? 0),
+          mousePosition.y - (this.dragOffset?.y ?? 0),
+        );
+        this.position = this.sceneObject.position;
       }
     }
 
     if (this.syncState === "idle") {
-      // TODO: read from the server update buffer to check if the scene object gets claimed by the server
+      // TODO: check if the scene object has been claimed by the server
     }
 
     if (this.syncState === "server") {
-      // TODO: read from the server update buffer and lerp to a new position if needed
-      // If the update buffer says that the object is now idle, update it
+      // TODO: lerp to a new position if needed due to a server update
+      // TODO: if the update buffer says that the object is now idle, update it
     }
 
     if (this.sizeAnimationProgress !== -1) {
       this.sizeAnimationProgress = Math.min(
         1,
-        this.sizeAnimationProgress + ticker.deltaMS / dragSizeAnimationDur,
+        this.sizeAnimationProgress +
+          ticker.deltaMS / sceneRendering.dragSizeAnimationDur,
       );
       const scale = lerp(
         this.sizeAnimationFrom,

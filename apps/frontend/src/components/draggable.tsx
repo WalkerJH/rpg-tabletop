@@ -1,4 +1,4 @@
-import type { Point } from "@repo/types";
+import type { Point } from "@repo/sharedTypes";
 import { type ReactNode, useEffect, useState } from "react";
 import { WebUtils } from "../webUtils";
 import styles from "./draggable.module.css";

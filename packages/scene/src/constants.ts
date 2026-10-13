@@ -1,6 +1,8 @@
 /** Constants related to scene rendering and animation */
 export const sceneRendering = {
-  gridSize: 100,
+  gridSpaceSize: 100,
+  defaultGridRows: 10,
+  defaultGridCols: 10,
   moveSpeed: 10,
   dragSizeAnimationAmt: 0.08,
   dragSizeAnimationDur: 60,

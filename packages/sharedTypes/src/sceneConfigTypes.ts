@@ -4,6 +4,5 @@ export type GridConfig = {
   gridType: GridType;
   numRows: number;
   numCols: number;
-  gridSpaceSize: number;
   gridColor: string;
 };

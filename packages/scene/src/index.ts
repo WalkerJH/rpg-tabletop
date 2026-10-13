@@ -6,24 +6,14 @@ import {
   type Point,
   type Texture,
 } from "pixi.js";
+import { ClientNetworking } from "./clientNetworking.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
 import { imageAssetPaths, sceneRendering } from "./constants.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
 import { SquareGrid } from "./squareGrid.js";
 
-export type ClientScene = {
-  input: {
-    mouse: Mouse;
-    keyboard: Keyboard;
-  };
-  app: Application;
-  imageAssets: Record<string, Texture>;
-};
-
-export const gridSpaceSize = sceneRendering.gridSize;
-export const gridWidth = gridSpaceSize * 10;
-export const gridHeight = gridSpaceSize * 10;
+export type ClientScene = Awaited<ReturnType<typeof initScene>>;
 
 let scene: ClientScene | null = null;
 let hostElement: HTMLElement | null = null;
@@ -68,41 +58,48 @@ export const initScene = async (element: HTMLElement) => {
     left: ["ArrowLeft", "a"],
     down: ["ArrowDown", "s"],
     right: ["ArrowRight", "d"],
-    delete: ["Delete"],
+    delete: ["Delete", "Backspace"],
   });
 
   const imageAssets = (await Assets.load(
     Object.values(imageAssetPaths),
   )) as Record<string, Texture>;
 
-  const ws = new WebSocket("ws://localhost:8080");
-  ws.onopen = () => console.log("WebSocket connected");
-  ws.onmessage = (e) => console.log("WebSocket message:", e.data);
+  const networking = new ClientNetworking();
 
-  scene = {
+  const clientScene = {
     app,
     input: {
       mouse,
       keyboard,
     },
+    networking,
     imageAssets,
   };
 
-  app.stage.addChild(new SquareGrid(gridSpaceSize, gridWidth, gridHeight));
+  scene = clientScene;
+
+  app.stage.addChild(
+    new SquareGrid(
+      sceneRendering.gridSpaceSize,
+      sceneRendering.gridSpaceSize * sceneRendering.defaultGridCols,
+      sceneRendering.gridSpaceSize * sceneRendering.defaultGridRows,
+    ),
+  );
 
   handleStagePointerDown = (event) => {
     if (event.button === 2) {
       const localPosition = event.getLocalPosition(app.stage);
       createObject(
         crypto.randomUUID(),
-        snapToSquareGrid(localPosition, gridSpaceSize),
+        snapToSquareGrid(localPosition, sceneRendering.gridSpaceSize),
         imageAssetPaths.person,
       );
     }
   };
   app.stage.on("pointerdown", handleStagePointerDown);
 
-  return scene;
+  return clientScene;
 };
 
 export const cleanUpScene = () => {

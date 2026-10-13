@@ -1,6 +1,9 @@
-import type { Point } from "pixi.js";
+export type SimplePoint = {
+  x: number;
+  y: number;
+};
 
 export type SceneObject = {
-  position: Point;
+  position: SimplePoint;
   imagePath: string;
 };

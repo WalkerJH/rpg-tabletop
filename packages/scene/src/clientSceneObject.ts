@@ -1,5 +1,3 @@
-import type { SceneObject } from "@repo/sharedTypes";
-
 import {
   getDistance,
   lerp,
@@ -16,13 +14,11 @@ import {
   type Ticker,
 } from "pixi.js";
 import { sceneRendering } from "./constants.js";
-import { type ClientScene, gridSpaceSize } from "./index.js";
+import type { ClientScene } from "./index.js";
 
 export type SyncState = "client" | "server" | "idle";
 
 export class ClientSceneObject extends Container {
-  private sceneObject: SceneObject;
-
   public syncState: SyncState = "idle";
 
   public isSelected = false;
@@ -45,7 +41,6 @@ export class ClientSceneObject extends Container {
     imagePath: string,
   ) {
     super();
-    this.sceneObject = { position, imagePath };
 
     const imageAsset = this.scene.imageAssets[imagePath];
     if (!imageAsset) {
@@ -62,11 +57,11 @@ export class ClientSceneObject extends Container {
     this.addChild(selectionIndicator);
     this.selectionIndicator = selectionIndicator;
 
-    this.setSize(gridSpaceSize, gridSpaceSize);
+    this.setSize(sceneRendering.gridSpaceSize, sceneRendering.gridSpaceSize);
     this.restScale = this.scale.x;
     const bounds = this.getLocalBounds();
     this.pivot.set(bounds.width / 2, bounds.height / 2);
-    this.position = this.sceneObject.position;
+    this.position = position;
 
     this.eventMode = "dynamic";
 
@@ -76,6 +71,13 @@ export class ClientSceneObject extends Container {
     this.on("pointerdown", this.handlePointerDown);
 
     this.scene.app.ticker.add(this.onTick);
+  }
+
+  private updateDestination(deltaX: number, deltaY: number) {
+    if (this.destination) return;
+    // TODO: update the destination with the server
+    this.destination = new Point(this.x + deltaX, this.y + deltaY);
+    this.syncState = "client";
   }
 
   private handlePointerDown = (event: FederatedPointerEvent) => {
@@ -88,11 +90,6 @@ export class ClientSceneObject extends Container {
       }
 
       if (this.syncState === "idle" && !this.isDragging) {
-        /**
-         * TODO: request access to this sceneObject from the server
-         * server should either respond with "yes" or "no here is actual position"
-         * If the server responds no, call endMouseDrag and move to the server's reported position
-         */
         this.syncState = "client";
         const localPosition = event.getLocalPosition(this.scene.app.stage);
         this.isDragging = true;
@@ -123,15 +120,17 @@ export class ClientSceneObject extends Container {
 
   private handleGlobalPointerUp = (event: FederatedPointerEvent) => {
     if (this.isDragging && event.button === 0 && this.syncState === "client") {
+      // TODO: send destination update to the server
       this.destination = snapToSquareGrid(
-        this.sceneObject.position,
-        gridSpaceSize,
+        this.position,
+        sceneRendering.gridSpaceSize,
       );
       this.isDragging = false;
       this.dragOffset = null;
       this.sizeAnimationFrom = this.scale.x;
       this.sizeAnimationTo = this.restScale;
       this.sizeAnimationProgress = 0;
+      // TODO: send request to server relinquishing ownership
       this.syncState = "idle";
     }
   };
@@ -139,59 +138,61 @@ export class ClientSceneObject extends Container {
   private onTick = (ticker: Ticker) => {
     if (this.syncState === "idle" && this.isSelected && !this.isDragging) {
       if (this.scene.input.keyboard.check("left")) {
-        this.handleDestinationInput(-gridSpaceSize, 0);
+        this.updateDestination(-sceneRendering.gridSpaceSize, 0);
       }
       if (this.scene.input.keyboard.check("right")) {
-        this.handleDestinationInput(gridSpaceSize, 0);
+        this.updateDestination(sceneRendering.gridSpaceSize, 0);
       }
       if (this.scene.input.keyboard.check("up")) {
-        this.handleDestinationInput(0, -gridSpaceSize);
+        this.updateDestination(0, -sceneRendering.gridSpaceSize);
       }
       if (this.scene.input.keyboard.check("down")) {
-        this.handleDestinationInput(0, gridSpaceSize);
+        this.updateDestination(0, sceneRendering.gridSpaceSize);
       }
     }
 
     if (this.destination) {
-      // TODO: send the update to the server
+      // TODO: send destination update to the server
       if (
-        getDistance(this.destination, this.sceneObject.position) <
-        sceneRendering.moveSpeed
+        getDistance(this.destination, this.position) < sceneRendering.moveSpeed
       ) {
-        this.sceneObject.position = this.destination;
-        this.position = this.sceneObject.position;
+        this.position = this.destination;
         this.destination = null;
         if (this.syncState === "client") {
           this.syncState = "idle";
         }
       } else {
-        this.sceneObject.position = moveTowardsPoint(
-          this.sceneObject.position,
+        const distanceToMove = ticker.deltaTime * sceneRendering.moveSpeed;
+        this.position = moveTowardsPoint(
+          this.position,
           this.destination,
-          ticker.deltaTime * sceneRendering.moveSpeed,
+          distanceToMove,
         );
-        this.position = this.sceneObject.position;
       }
     }
 
     if (this.syncState === "client" && this.isDragging) {
       const mousePosition = this.scene.input.mouse.position;
       if (mousePosition) {
-        this.sceneObject.position = new Point(
+        this.position = new Point(
           mousePosition.x - (this.dragOffset?.x ?? 0),
           mousePosition.y - (this.dragOffset?.y ?? 0),
         );
-        this.position = this.sceneObject.position;
+        /**
+         * TODO: request access to this sceneObject from the server
+         * server should either respond with "yes" or "no here is actual position"
+         * If the server responds no, call endMouseDrag and move to the server's reported position
+         */
       }
     }
 
     if (this.syncState === "idle") {
-      // TODO: check if the scene object has been claimed by the server
+      // TODO: check if the scene object has been claimed by the server. If yes, set syncState to Server
     }
 
     if (this.syncState === "server") {
-      // TODO: lerp to a new position if needed due to a server update
-      // TODO: if the update buffer says that the object is now idle, update it
+      // TODO: set destination if the server update set it
+      // TODO: if the server says that the object is now idle, update it
     }
 
     if (this.sizeAnimationProgress !== -1) {
@@ -213,16 +214,9 @@ export class ClientSceneObject extends Container {
 
     if (this.isSelected && this.scene.input.keyboard.check("delete")) {
       this.destroy({ children: true });
-      // TODO: send to the server
+      // TODO: send update to the server
     }
   };
-
-  private handleDestinationInput(deltaX: number, deltaY: number) {
-    if (this.destination) return;
-    // TODO: validate the destination update request with the server
-    this.destination = new Point(this.x + deltaX, this.y + deltaY);
-    this.syncState = "client";
-  }
 
   public override destroy(options?: DestroyOptions): void {
     this.scene.app.stage.off("pointerdown", this.handleGlobalPointerDown);

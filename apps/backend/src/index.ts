@@ -1,5 +1,5 @@
-import { createHttpServer } from "./httpServer";
-import { createWebSocketServer } from "./websocketServer";
+import { createHttpServer } from "./createHttpServer";
+import { createWebSocketServer } from "./createWebsocketServer";
 
 const server = createHttpServer();
 createWebSocketServer(server);

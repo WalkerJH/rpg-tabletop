@@ -1,34 +1,36 @@
-export class Keyboard {
-  public controlsPressed: Record<string, boolean>;
+export class Keyboard<const T extends string> {
+  public controlsPressed: Record<T, boolean>;
 
-  public constructor(private configuration: Record<string, string[]>) {
+  public constructor(private configuration: Record<T, string[]>) {
     this.controlsPressed = Object.fromEntries(
       Object.keys(configuration).map((key) => [key, false]),
-    ) as Record<string, boolean>;
+    ) as Record<T, boolean>;
 
     window.addEventListener("keydown", this.startKeyPress);
     window.addEventListener("keyup", this.stopKeyPress);
   }
 
   private startKeyPress = (event: KeyboardEvent) => {
-    const keyPressedEntry = Object.entries(this.configuration).find(
-      ([_control, keyCodes]) => keyCodes.includes(event.key),
-    );
-    if (keyPressedEntry) {
-      this.controlsPressed[keyPressedEntry[0]] = true;
+    const controls = Object.keys(this.configuration) as T[];
+    for (const control of controls) {
+      if (this.configuration[control].includes(event.key)) {
+        this.controlsPressed[control] = true;
+        break;
+      }
     }
   };
 
   private stopKeyPress = (event: KeyboardEvent) => {
-    const keyPressedEntry = Object.entries(this.configuration).find(
-      ([_keyControl, keyCodes]) => keyCodes.includes(event.key),
-    );
-    if (keyPressedEntry) {
-      this.controlsPressed[keyPressedEntry[0]] = false;
+    const controls = Object.keys(this.configuration) as T[];
+    for (const control of controls) {
+      if (this.configuration[control].includes(event.key)) {
+        this.controlsPressed[control] = false;
+        break;
+      }
     }
   };
 
-  public check(controlName: string) {
+  public check(controlName: T) {
     return !!this.controlsPressed[controlName];
   }
 

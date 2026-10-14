@@ -50,7 +50,7 @@ export const initScene = async (element: HTMLElement) => {
   element.appendChild(app.canvas);
   app.stage.eventMode = "static";
   app.stage.hitArea = app.screen;
-  app.ticker.maxFPS = 60;
+  app.ticker.maxFPS = sceneRendering.maxFPS;
 
   const mouse = new Mouse(app);
   const keyboard = new Keyboard({
@@ -87,7 +87,8 @@ export const initScene = async (element: HTMLElement) => {
     ),
   );
 
-  handleStagePointerDown = (event) => {
+  // TODO: remove once drag-and-drop to add scene elements is implemented
+  mouse.addOnClickListener((event) => {
     if (event.button === 2) {
       const localPosition = event.getLocalPosition(app.stage);
       createObject(
@@ -96,8 +97,7 @@ export const initScene = async (element: HTMLElement) => {
         imageAssetPaths.person,
       );
     }
-  };
-  app.stage.on("pointerdown", handleStagePointerDown);
+  });
 
   return clientScene;
 };
@@ -112,6 +112,7 @@ export const cleanUpScene = () => {
 
   scene.input.mouse.cleanUp();
   scene.input.keyboard.cleanUp();
+  scene.networking.cleanUp();
 
   if (hostElement && handleContextMenu) {
     hostElement.removeEventListener("contextmenu", handleContextMenu);

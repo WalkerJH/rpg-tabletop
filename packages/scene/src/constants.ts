@@ -6,6 +6,7 @@ export const sceneRendering = {
   moveSpeed: 10,
   dragSizeAnimationAmt: 0.08,
   dragSizeAnimationDur: 60,
+  maxFPS: 60,
 };
 
 /** Asset paths for scene elements */

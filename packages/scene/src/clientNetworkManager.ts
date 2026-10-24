@@ -1,10 +1,16 @@
+import type { SceneEvent } from "@repo/sharedTypes";
+
 export type SceneWebsocketCallback = (message: unknown) => void;
 
-export class ClientNetworking {
+export class ClientNetworkManager {
+  public clientId: string;
+
   private listeners: Record<string, SceneWebsocketCallback> = {};
   private ws: WebSocket;
 
   public constructor() {
+    this.clientId = crypto.randomUUID();
+
     this.ws = new WebSocket("ws://localhost:8080");
     this.ws.onopen = () => console.log("WebSocket connected");
     this.ws.onmessage = (e) => {
@@ -22,6 +28,16 @@ export class ClientNetworking {
 
   public removeListener(id: string) {
     delete this.listeners[id];
+  }
+
+  public sendMessage(message: SceneEvent) {
+    if (this.ws.readyState !== WebSocket.OPEN) return;
+    this.ws.send(
+      JSON.stringify({
+        ...message,
+        clientId: this.clientId,
+      }),
+    );
   }
 
   public cleanUp() {

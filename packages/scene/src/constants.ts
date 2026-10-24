@@ -1,4 +1,4 @@
-/** Constants related to scene rendering and animation */
+/** Constants related to client-side scene rendering and animation */
 export const sceneRendering = {
   gridSpaceSize: 100,
   defaultGridRows: 10,
@@ -7,6 +7,11 @@ export const sceneRendering = {
   dragSizeAnimationAmt: 0.08,
   dragSizeAnimationDur: 60,
   maxFPS: 60,
+};
+
+/** Constants related to client/server network communication */
+export const networking = {
+  objectDragUpdateInterval: 250,
 };
 
 /** Asset paths for scene elements */

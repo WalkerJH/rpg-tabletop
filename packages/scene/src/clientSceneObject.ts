@@ -1,3 +1,4 @@
+import { type Posession, toSimplePoint } from "@repo/sharedTypes";
 import {
   getDistance,
   lerp,
@@ -13,13 +14,11 @@ import {
   Sprite,
   type Ticker,
 } from "pixi.js";
-import { sceneRendering } from "./constants.js";
+import { networking, sceneRendering } from "./constants.js";
 import type { ClientScene } from "./index.js";
 
-export type SyncState = "client" | "server" | "idle";
-
 export class ClientSceneObject extends Container {
-  public syncState: SyncState = "idle";
+  public posession: Posession = "idle";
 
   public isSelected = false;
   private selectionIndicator: Graphics | null = null;
@@ -28,6 +27,7 @@ export class ClientSceneObject extends Container {
 
   public isDragging = false;
   private dragOffset: Point | null = null;
+  private dragSendAccumulator = 0;
 
   private sizeAnimationProgress = -1;
   private sizeAnimationFrom = 1;
@@ -73,24 +73,32 @@ export class ClientSceneObject extends Container {
     this.scene.app.ticker.add(this.onTick);
   }
 
-  private updateDestination(deltaX: number, deltaY: number) {
+  private updateDestination(newDestination: Point) {
     if (this.destination) return;
-    // TODO: update the destination with the server
-    this.destination = new Point(this.x + deltaX, this.y + deltaY);
-    this.syncState = "client";
+    this.scene.networking.sendMessage({
+      type: "destination_change",
+      objectId: this.id,
+      newDestination: toSimplePoint(newDestination),
+    });
+    this.destination = newDestination;
+    this.posession = "client";
   }
 
   private handlePointerDown = (event: FederatedPointerEvent) => {
     if (event.button === 0) {
-      if (this.syncState === "idle" && !this.isSelected) {
+      if (this.posession === "idle" && !this.isSelected) {
         this.isSelected = true;
         if (this.selectionIndicator) {
           this.selectionIndicator.visible = true;
         }
       }
 
-      if (this.syncState === "idle" && !this.isDragging) {
-        this.syncState = "client";
+      if (this.posession === "idle" && !this.isDragging) {
+        this.scene.networking.sendMessage({
+          type: "claim",
+          objectId: this.id,
+        });
+        this.posession = "client";
         const localPosition = event.getLocalPosition(this.scene.app.stage);
         this.isDragging = true;
         this.dragOffset = new Point(
@@ -119,47 +127,57 @@ export class ClientSceneObject extends Container {
   };
 
   private handleGlobalPointerUp = (event: FederatedPointerEvent) => {
-    if (this.isDragging && event.button === 0 && this.syncState === "client") {
-      // TODO: send destination update to the server
-      this.destination = snapToSquareGrid(
-        this.position,
-        sceneRendering.gridSpaceSize,
+    if (this.isDragging && event.button === 0 && this.posession === "client") {
+      this.updateDestination(
+        snapToSquareGrid(this.position, sceneRendering.gridSpaceSize),
       );
       this.isDragging = false;
       this.dragOffset = null;
+      this.dragSendAccumulator = 0;
       this.sizeAnimationFrom = this.scale.x;
       this.sizeAnimationTo = this.restScale;
       this.sizeAnimationProgress = 0;
-      // TODO: send request to server relinquishing ownership
-      this.syncState = "idle";
+
+      this.scene.networking.sendMessage({
+        type: "relinquish",
+        objectId: this.id,
+      });
+      this.posession = "idle";
     }
   };
 
   private onTick = (ticker: Ticker) => {
-    if (this.syncState === "idle" && this.isSelected && !this.isDragging) {
+    if (this.posession === "idle" && this.isSelected && !this.isDragging) {
       if (this.scene.input.keyboard.check("left")) {
-        this.updateDestination(-sceneRendering.gridSpaceSize, 0);
+        this.updateDestination(
+          new Point(this.x - sceneRendering.gridSpaceSize, this.y),
+        );
       }
       if (this.scene.input.keyboard.check("right")) {
-        this.updateDestination(sceneRendering.gridSpaceSize, 0);
+        this.updateDestination(
+          new Point(this.x + sceneRendering.gridSpaceSize, this.y),
+        );
       }
       if (this.scene.input.keyboard.check("up")) {
-        this.updateDestination(0, -sceneRendering.gridSpaceSize);
+        this.updateDestination(
+          new Point(this.x, this.y - sceneRendering.gridSpaceSize),
+        );
       }
       if (this.scene.input.keyboard.check("down")) {
-        this.updateDestination(0, sceneRendering.gridSpaceSize);
+        this.updateDestination(
+          new Point(this.x, this.y + sceneRendering.gridSpaceSize),
+        );
       }
     }
 
     if (this.destination) {
-      // TODO: send destination update to the server
       if (
         getDistance(this.destination, this.position) < sceneRendering.moveSpeed
       ) {
         this.position = this.destination;
         this.destination = null;
-        if (this.syncState === "client") {
-          this.syncState = "idle";
+        if (this.posession === "client") {
+          this.posession = "idle";
         }
       } else {
         const distanceToMove = ticker.deltaTime * sceneRendering.moveSpeed;
@@ -171,26 +189,31 @@ export class ClientSceneObject extends Container {
       }
     }
 
-    if (this.syncState === "client" && this.isDragging) {
+    if (this.posession === "client" && this.isDragging) {
       const mousePosition = this.scene.input.mouse.position;
       if (mousePosition) {
         this.position = new Point(
           mousePosition.x - (this.dragOffset?.x ?? 0),
           mousePosition.y - (this.dragOffset?.y ?? 0),
         );
-        /**
-         * TODO: request access to this sceneObject from the server
-         * server should either respond with "yes" or "no here is actual position"
-         * If the server responds no, call endMouseDrag and move to the server's reported position
-         */
+
+        this.dragSendAccumulator += ticker.deltaMS;
+        if (this.dragSendAccumulator >= networking.objectDragUpdateInterval) {
+          this.dragSendAccumulator = 0;
+          this.scene.networking.sendMessage({
+            type: "destination_change",
+            objectId: this.id,
+            newDestination: toSimplePoint(this.position),
+          });
+        }
       }
     }
 
-    if (this.syncState === "idle") {
-      // TODO: check if the scene object has been claimed by the server. If yes, set syncState to Server
+    if (this.posession === "idle") {
+      // TODO: check if the scene object has been claimed by the server. If yes, set posession to Server
     }
 
-    if (this.syncState === "server") {
+    if (this.posession === "server") {
       // TODO: set destination if the server update set it
       // TODO: if the server says that the object is now idle, update it
     }
@@ -219,11 +242,11 @@ export class ClientSceneObject extends Container {
   };
 
   public override destroy(options?: DestroyOptions): void {
-    this.scene.app.stage.off("pointerdown", this.handleGlobalPointerDown);
-    this.scene.app.stage.off("pointerup", this.handleGlobalPointerUp);
-    this.scene.app.stage.off("pointerupoutside", this.handleGlobalPointerUp);
+    this.scene?.app?.stage?.off("pointerdown", this.handleGlobalPointerDown);
+    this.scene?.app?.stage?.off("pointerup", this.handleGlobalPointerUp);
+    this.scene?.app?.stage?.off("pointerupoutside", this.handleGlobalPointerUp);
     this.off("pointerdown", this.handlePointerDown);
-    this.scene.app.ticker.remove(this.onTick);
+    this.scene?.app?.ticker?.remove(this.onTick);
 
     super.destroy(options);
   }

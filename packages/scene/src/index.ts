@@ -6,7 +6,7 @@ import {
   type Point,
   type Texture,
 } from "pixi.js";
-import { ClientNetworking } from "./clientNetworking.js";
+import { ClientNetworkManager } from "./clientNetworkManager.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
 import { imageAssetPaths, sceneRendering } from "./constants.js";
 import { Keyboard } from "./input/keyboard.js";
@@ -65,7 +65,7 @@ export const initScene = async (element: HTMLElement) => {
     Object.values(imageAssetPaths),
   )) as Record<string, Texture>;
 
-  const networking = new ClientNetworking();
+  const networking = new ClientNetworkManager();
 
   const clientScene = {
     app,

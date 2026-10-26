@@ -1,33 +1,33 @@
 import type { SceneEvent } from "@repo/sharedTypes";
 
-export type SceneWebsocketCallback = (message: unknown) => void;
+export type BufferedSceneEvent = {
+  sceneEvent: SceneEvent;
+  timestamp: number;
+};
 
 export class ClientNetworkManager {
   public clientId: string;
 
-  private listeners: Record<string, SceneWebsocketCallback> = {};
   private ws: WebSocket;
+
+  public eventsBuffer: BufferedSceneEvent[] = [];
 
   public constructor() {
     this.clientId = crypto.randomUUID();
 
     this.ws = new WebSocket("ws://localhost:8080");
     this.ws.onopen = () => console.log("WebSocket connected");
-    this.ws.onmessage = (e) => {
-      Object.values(this.listeners).forEach((listener) => {
-        listener(e.data);
-      });
+    this.ws.onmessage = (wsEvent) => {
+      try {
+        const parsed = JSON.parse(String(wsEvent.data)) as SceneEvent;
+        this.eventsBuffer.push({
+          sceneEvent: parsed,
+          timestamp: performance.now(),
+        });
+      } catch {
+        /* ignore malformed messages */
+      }
     };
-  }
-
-  public addListener(callback: SceneWebsocketCallback): string {
-    const id = crypto.randomUUID();
-    this.listeners[id] = callback;
-    return id;
-  }
-
-  public removeListener(id: string) {
-    delete this.listeners[id];
   }
 
   public sendMessage(message: SceneEvent) {
@@ -41,10 +41,6 @@ export class ClientNetworkManager {
   }
 
   public cleanUp() {
-    for (const id of Object.keys(this.listeners)) {
-      delete this.listeners[id];
-    }
-
     this.ws.close();
   }
 }

@@ -13,7 +13,11 @@ export const createWebSocketServer = (httpServer: Server) => {
       const message = data.toString();
       console.log(`Received: ${message}`);
 
-      ws.send(`Server received: ${message}`);
+      for (const client of wss.clients) {
+        if (client !== ws && client.readyState === 1) {
+          client.send(message);
+        }
+      }
     });
 
     ws.on("close", () => {

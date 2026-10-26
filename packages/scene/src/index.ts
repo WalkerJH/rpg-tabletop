@@ -11,12 +11,14 @@ import { ClientSceneObject } from "./clientSceneObject.js";
 import { imageAssetPaths, sceneRendering } from "./constants.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
+import { ServerUpdateHandler } from "./serverUpdateHandler.js";
 import { SquareGrid } from "./squareGrid.js";
 
 export type ClientScene = Awaited<ReturnType<typeof initScene>>;
 
 let scene: ClientScene | null = null;
 let hostElement: HTMLElement | null = null;
+let serverUpdateHandler: ServerUpdateHandler | null = null;
 let handleContextMenu: ((e: MouseEvent) => void) | null = null;
 let handleStagePointerDown: ((event: FederatedPointerEvent) => void) | null =
   null;
@@ -75,6 +77,7 @@ export const initScene = async (element: HTMLElement) => {
     },
     networking,
     imageAssets,
+    objects: new Map<string, ClientSceneObject>(),
   };
 
   scene = clientScene;
@@ -99,6 +102,8 @@ export const initScene = async (element: HTMLElement) => {
     }
   });
 
+  serverUpdateHandler = new ServerUpdateHandler(clientScene);
+
   return clientScene;
 };
 
@@ -113,6 +118,8 @@ export const cleanUpScene = () => {
   scene.input.mouse.cleanUp();
   scene.input.keyboard.cleanUp();
   scene.networking.cleanUp();
+  serverUpdateHandler?.cleanUp();
+  serverUpdateHandler = null;
 
   if (hostElement && handleContextMenu) {
     hostElement.removeEventListener("contextmenu", handleContextMenu);

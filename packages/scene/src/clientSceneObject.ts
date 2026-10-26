@@ -71,17 +71,27 @@ export class ClientSceneObject extends Container {
     this.on("pointerdown", this.handlePointerDown);
 
     this.scene.app.ticker.add(this.onTick);
+
+    this.scene.objects.set(id, this);
   }
 
-  private updateDestination(newDestination: Point) {
+  public updateDestination(newDestination: Point) {
     if (this.destination) return;
-    this.scene.networking.sendMessage({
-      type: "destination_change",
-      objectId: this.id,
-      newDestination: toSimplePoint(newDestination),
-    });
+    if (this.posession === "client") {
+      this.scene.networking.sendMessage({
+        type: "destination_change",
+        objectId: this.id,
+        newDestination: toSimplePoint(newDestination),
+      });
+    }
     this.destination = newDestination;
-    this.posession = "client";
+  }
+
+  public deselect() {
+    this.isSelected = false;
+    if (this.selectionIndicator) {
+      this.selectionIndicator.visible = false;
+    }
   }
 
   private handlePointerDown = (event: FederatedPointerEvent) => {
@@ -209,15 +219,6 @@ export class ClientSceneObject extends Container {
       }
     }
 
-    if (this.posession === "idle") {
-      // TODO: check if the scene object has been claimed by the server. If yes, set posession to Server
-    }
-
-    if (this.posession === "server") {
-      // TODO: set destination if the server update set it
-      // TODO: if the server says that the object is now idle, update it
-    }
-
     if (this.sizeAnimationProgress !== -1) {
       this.sizeAnimationProgress = Math.min(
         1,
@@ -237,7 +238,7 @@ export class ClientSceneObject extends Container {
 
     if (this.isSelected && this.scene.input.keyboard.check("delete")) {
       this.destroy({ children: true });
-      // TODO: send update to the server
+      // TODO: send descruction event to the server
     }
   };
 
@@ -247,6 +248,7 @@ export class ClientSceneObject extends Container {
     this.scene?.app?.stage?.off("pointerupoutside", this.handleGlobalPointerUp);
     this.off("pointerdown", this.handlePointerDown);
     this.scene?.app?.ticker?.remove(this.onTick);
+    this.scene?.objects?.delete(this.id);
 
     super.destroy(options);
   }

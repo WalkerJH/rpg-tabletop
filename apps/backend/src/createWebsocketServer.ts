@@ -1,17 +1,19 @@
 import type { Server } from "node:http";
 import { WebSocketServer } from "ws";
+import { logger } from "./logger.js";
 
 export const createWebSocketServer = (httpServer: Server) => {
   const wss = new WebSocketServer({ server: httpServer });
 
   wss.on("connection", (ws) => {
-    console.log("New client connected");
+    const clientId = crypto.randomUUID();
+    logger.info({ clientId }, "New client connected");
 
     ws.send("Welcome to the WebSocket server");
 
     ws.on("message", (data) => {
       const message = data.toString();
-      console.log(`Received: ${message}`);
+      logger.debug({ clientId, message }, "Received WebSocket message");
 
       for (const client of wss.clients) {
         if (client !== ws && client.readyState === 1) {
@@ -21,15 +23,15 @@ export const createWebSocketServer = (httpServer: Server) => {
     });
 
     ws.on("close", () => {
-      console.log("Client disconnected");
+      logger.info({ clientId }, "Client disconnected");
     });
 
     ws.on("error", (error) => {
-      console.error(`Client error: ${error.message}`);
+      logger.error({ clientId, err: error }, "Client error");
     });
   });
 
-  console.log("Websocket server running");
+  logger.info("WebSocket server running");
 
   return wss;
 };

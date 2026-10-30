@@ -1,15 +1,15 @@
-import type { Point } from "@repo/sharedTypes";
+import type { SimplePoint } from "@repo/sharedTypes";
 import { type ReactNode, useEffect, useState } from "react";
 import { WebUtils } from "../webUtils";
 import styles from "./draggable.module.css";
 
 export type DraggableProps = {
   children: ReactNode;
-  initialPosition: Point | null;
+  initialPosition: SimplePoint | null;
 };
 
 export const Draggable = ({ children, initialPosition }: DraggableProps) => {
-  const [position, setPosition] = useState<Point>(
+  const [position, setPosition] = useState<SimplePoint>(
     initialPosition ?? { x: 0, y: 0 },
   );
 

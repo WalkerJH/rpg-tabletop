@@ -1,5 +1,6 @@
-import { SessionManager } from "./sessionManager";
+import { logger } from "./logger.js";
+import { SessionManager } from "./sessionManager.js";
 
 new SessionManager();
 
-console.log("Backend service running");
+logger.info("Backend service running");

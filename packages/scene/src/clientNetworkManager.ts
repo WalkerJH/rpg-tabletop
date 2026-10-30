@@ -1,9 +1,9 @@
-import type { ClientSceneEvent, ServerSceneState } from "@repo/sharedTypes";
+import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
 
 export class ClientNetworkManager {
   public clientId: string | null = null;
 
-  public serverStateBuffer: ServerSceneState[] = [];
+  private serverEventBuffer: ServerEvent[] = [];
 
   private ws: WebSocket;
 
@@ -12,8 +12,8 @@ export class ClientNetworkManager {
     this.ws.onopen = () => console.log("WebSocket connected");
     this.ws.onmessage = (wsEvent) => {
       try {
-        const parsed = JSON.parse(String(wsEvent.data)) as ServerSceneState;
-        this.serverStateBuffer.push(parsed);
+        const parsed = JSON.parse(String(wsEvent.data)) as ServerEvent;
+        this.serverEventBuffer.push(parsed);
       } catch {
         /* ignore malformed messages */
       }
@@ -22,16 +22,17 @@ export class ClientNetworkManager {
 
   public sendMessage(message: ClientSceneEvent) {
     if (this.ws.readyState !== WebSocket.OPEN) return;
-    this.ws.send(
-      JSON.stringify({
-        ...message,
-        clientId: this.clientId,
-      }),
-    );
+    this.ws.send(JSON.stringify(message));
+  }
+
+  /** Remove and return all server events received since the last tick. */
+  public consumeEvents(): ServerEvent[] {
+    if (this.serverEventBuffer.length === 0) return [];
+    return this.serverEventBuffer.splice(0, this.serverEventBuffer.length);
   }
 
   public cleanUp() {
-    this.serverStateBuffer.length = 0;
+    this.serverEventBuffer.length = 0;
     this.ws.close();
   }
 }

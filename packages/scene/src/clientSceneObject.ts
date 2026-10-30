@@ -1,4 +1,9 @@
-import { type Posession, toSimplePoint } from "@repo/sharedTypes";
+import {
+  type MovementKind,
+  type Posession,
+  type SimplePoint,
+  toSimplePoint,
+} from "@repo/sharedTypes";
 import {
   getDistance,
   lerp,
@@ -17,13 +22,22 @@ import {
 import { networking, sceneRendering } from "./constants.js";
 import type { ClientScene } from "./index.js";
 
+export type ServerTarget = {
+  position?: SimplePoint;
+  movement?: MovementKind;
+  posession?: Posession;
+};
+
 export class ClientSceneObject extends Container {
   public posession: Posession = "idle";
 
   public isSelected = false;
   private selectionIndicator: Graphics | null = null;
 
-  public destination: Point | null = null;
+  /** Where this client wants the object to go. */
+  private localDestination: Point | null = null;
+  /** Server-reported position and the speed used to ease toward it. */
+  private serverTarget: { position: Point; speed: number } | null = null;
 
   public isDragging = false;
   private dragOffset: Point | null = null;
@@ -75,16 +89,93 @@ export class ClientSceneObject extends Container {
     this.scene.objects.set(id, this);
   }
 
-  public updateDestination(newDestination: Point) {
-    if (this.destination) return;
-    if (this.posession !== "server") {
-      this.scene.networking.sendMessage({
-        type: "destination_change",
-        objectId: this.id,
-        newDestination: toSimplePoint(newDestination),
-      });
+  public isIdle(): boolean {
+    return this.posession === "idle";
+  }
+
+  public isOwnedByMe(): boolean {
+    const myClientId = this.scene.networking.clientId;
+    return (
+      typeof this.posession === "object" &&
+      this.posession.clientId === myClientId
+    );
+  }
+
+  public isOwnedByOther(): boolean {
+    const myClientId = this.scene.networking.clientId;
+    return (
+      typeof this.posession === "object" &&
+      this.posession.clientId !== myClientId
+    );
+  }
+
+  public applyClientMove(newDestination: Point) {
+    if (this.isOwnedByOther() || this.localDestination) return;
+
+    this.localDestination = newDestination;
+    this.serverTarget = null;
+    this.scene.networking.sendMessage({
+      type: "destination_change",
+      objectId: this.id,
+      newDestination: toSimplePoint(newDestination),
+      movement: "keyboard",
+    });
+  }
+
+  /**
+   * Apply the latest authoritative state for this object. The position is
+   * treated as a target to interpolate toward, not an instantaneous move,
+   * unless the object is owned locally or currently being dragged.
+   */
+  public applyServerTarget(target: ServerTarget) {
+    const isOwnedByOtherNow =
+      target.posession !== undefined &&
+      typeof target.posession === "object" &&
+      target.posession.clientId !== this.scene.networking.clientId;
+
+    if (isOwnedByOtherNow && target.posession !== undefined) {
+      this.posession = target.posession;
+      this.deselect();
+      this.localDestination = null;
+      this.serverTarget = null;
+    } else if (
+      target.posession !== undefined &&
+      !this.isOwnedByMe() &&
+      !this.isDragging
+    ) {
+      this.posession = target.posession;
     }
-    this.destination = newDestination;
+
+    if (target.position === undefined) {
+      // Pure possession update: don't disturb any in-flight movement target.
+      return;
+    }
+
+    if (this.isOwnedByMe() || this.isDragging) return;
+
+    if (this.localDestination) return;
+
+    const targetPoint = new Point(target.position.x, target.position.y);
+    if (targetPoint.equals(this.position)) {
+      this.serverTarget = null;
+      return;
+    }
+    if (this.serverTarget?.position.equals(targetPoint)) return;
+
+    this.serverTarget = {
+      position: targetPoint,
+      speed: this.getMovementSpeed(targetPoint, target.movement ?? "keyboard"),
+    };
+  }
+
+  private getMovementSpeed(target: Point, movement: MovementKind) {
+    if (movement === "keyboard") return sceneRendering.moveSpeed;
+
+    const catchUpSeconds = sceneRendering.dragCatchUpMs / 1000;
+    return Math.min(
+      getDistance(this.position, target) / catchUpSeconds,
+      sceneRendering.dragMaxSpeed,
+    );
   }
 
   public deselect() {
@@ -95,20 +186,25 @@ export class ClientSceneObject extends Container {
   }
 
   private handlePointerDown = (event: FederatedPointerEvent) => {
+    const myClientId = this.scene.networking.clientId;
+    if (!myClientId) return;
+
     if (event.button === 0) {
-      if (this.posession === "idle" && !this.isSelected) {
+      if (this.isIdle() && !this.isSelected) {
         this.isSelected = true;
         if (this.selectionIndicator) {
           this.selectionIndicator.visible = true;
         }
       }
 
-      if (this.posession === "idle" && !this.isDragging) {
+      if (this.isIdle() && !this.isDragging) {
         this.scene.networking.sendMessage({
           type: "claim",
           objectId: this.id,
         });
-        this.posession = "client";
+        this.posession = { clientId: myClientId };
+        this.localDestination = null;
+        this.serverTarget = null;
         const localPosition = event.getLocalPosition(this.scene.app.stage);
         this.isDragging = true;
         this.dragOffset = new Point(
@@ -137,8 +233,8 @@ export class ClientSceneObject extends Container {
   };
 
   private handleGlobalPointerUp = (event: FederatedPointerEvent) => {
-    if (this.isDragging && event.button === 0 && this.posession === "client") {
-      this.updateDestination(
+    if (this.isDragging && event.button === 0 && this.isOwnedByMe()) {
+      this.applyClientMove(
         snapToSquareGrid(this.position, sceneRendering.gridSpaceSize),
       );
       this.isDragging = false;
@@ -157,49 +253,32 @@ export class ClientSceneObject extends Container {
   };
 
   private onTick = (ticker: Ticker) => {
-    if (this.posession === "idle" && this.isSelected && !this.isDragging) {
+    if (this.isIdle() && this.isSelected && !this.isDragging) {
       if (this.scene.input.keyboard.check("left")) {
-        this.updateDestination(
+        this.applyClientMove(
           new Point(this.x - sceneRendering.gridSpaceSize, this.y),
         );
       }
       if (this.scene.input.keyboard.check("right")) {
-        this.updateDestination(
+        this.applyClientMove(
           new Point(this.x + sceneRendering.gridSpaceSize, this.y),
         );
       }
       if (this.scene.input.keyboard.check("up")) {
-        this.updateDestination(
+        this.applyClientMove(
           new Point(this.x, this.y - sceneRendering.gridSpaceSize),
         );
       }
       if (this.scene.input.keyboard.check("down")) {
-        this.updateDestination(
+        this.applyClientMove(
           new Point(this.x, this.y + sceneRendering.gridSpaceSize),
         );
       }
     }
 
-    if (this.destination) {
-      if (
-        getDistance(this.destination, this.position) < sceneRendering.moveSpeed
-      ) {
-        this.position = this.destination;
-        this.destination = null;
-        if (this.posession === "client") {
-          this.posession = "idle";
-        }
-      } else {
-        const distanceToMove = ticker.deltaTime * sceneRendering.moveSpeed;
-        this.position = moveTowardsPoint(
-          this.position,
-          this.destination,
-          distanceToMove,
-        );
-      }
-    }
+    this.stepMovement(ticker);
 
-    if (this.posession === "client" && this.isDragging) {
+    if (this.isOwnedByMe() && this.isDragging) {
       const mousePosition = this.scene.input.mouse.position;
       if (mousePosition) {
         this.position = new Point(
@@ -214,6 +293,7 @@ export class ClientSceneObject extends Container {
             type: "destination_change",
             objectId: this.id,
             newDestination: toSimplePoint(this.position),
+            movement: "drag",
           });
         }
       }
@@ -223,7 +303,7 @@ export class ClientSceneObject extends Container {
       this.sizeAnimationProgress = Math.min(
         1,
         this.sizeAnimationProgress +
-        ticker.deltaMS / sceneRendering.dragSizeAnimationDur,
+          ticker.deltaMS / sceneRendering.dragSizeAnimationDur,
       );
       const scale = lerp(
         this.sizeAnimationFrom,
@@ -244,6 +324,29 @@ export class ClientSceneObject extends Container {
       this.destroy({ children: true });
     }
   };
+
+  private stepMovement(ticker: Ticker) {
+    const target = this.localDestination
+      ? { position: this.localDestination, speed: sceneRendering.moveSpeed }
+      : this.serverTarget;
+    if (!target) return;
+
+    const step = target.speed * (ticker.deltaMS / 1000);
+    if (getDistance(this.position, target.position) <= step) {
+      this.position = target.position;
+      if (this.localDestination) {
+        this.localDestination = null;
+        if (this.isOwnedByMe()) {
+          this.posession = "idle";
+        }
+      } else {
+        this.serverTarget = null;
+      }
+      return;
+    }
+
+    this.position = moveTowardsPoint(this.position, target.position, step);
+  }
 
   public override destroy(options?: DestroyOptions): void {
     this.scene?.app?.stage?.off("pointerdown", this.handleGlobalPointerDown);

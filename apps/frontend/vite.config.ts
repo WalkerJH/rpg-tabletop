@@ -6,11 +6,15 @@ import { defineConfig } from "vite";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig(() => ({
+  clearScreen: false,
   plugins: [react()],
   root: ".",
   resolve: {
     alias: {
-      "@repo/scene": path.resolve(__dirname, "../../packages/scene/src/index.ts"),
+      "@repo/scene": path.resolve(
+        __dirname,
+        "../../packages/scene/src/index.ts",
+      ),
     },
   },
   optimizeDeps: {

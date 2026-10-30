@@ -8,7 +8,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo dev",
+    "dev": "LOG_PRETTY=true turbo dev --ui=stream",
+    "dev:debug": "LOG_PRETTY=true LOG_LEVEL=debug turbo dev --ui=stream",
     "build": "turbo build",
     "build:package": "turbo build --filter=$npm_config_package",
     "check-types": "turbo check-types",

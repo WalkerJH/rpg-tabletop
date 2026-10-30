@@ -8,7 +8,8 @@
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["LOG_PRETTY", "LOG_LEVEL"]
     },
     "check-types": {
       "dependsOn": ["^check-types"]

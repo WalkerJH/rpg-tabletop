@@ -1,3 +1,4 @@
+import { toSimplePoint } from "@repo/sharedTypes";
 import { snapToSquareGrid } from "@repo/utils";
 import {
   Application,
@@ -14,6 +15,8 @@ import { Mouse } from "./input/mouse.js";
 import { ServerUpdateHandler } from "./serverUpdateHandler.js";
 import { SquareGrid } from "./squareGrid.js";
 
+export * from "./constants.js";
+
 export type ClientScene = Awaited<ReturnType<typeof initScene>>;
 
 let scene: ClientScene | null = null;
@@ -29,6 +32,16 @@ const createObject = (id: string, position: Point, imagePath: string) => {
   scene.app.stage.addChild(
     new ClientSceneObject(scene, id, position, imagePath),
   );
+
+  scene.networking.sendMessage({
+    type: "create",
+    id,
+    object: {
+      position: toSimplePoint(position),
+      imagePath,
+      posession: "idle",
+    },
+  });
 };
 
 export const initScene = async (element: HTMLElement) => {

@@ -30,4 +30,6 @@ export const createWebSocketServer = (httpServer: Server) => {
   });
 
   console.log("Websocket server running");
+
+  return wss;
 };

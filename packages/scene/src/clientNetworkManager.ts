@@ -1,36 +1,26 @@
-import type { SceneEvent } from "@repo/sharedTypes";
-
-export type BufferedSceneEvent = {
-  sceneEvent: SceneEvent;
-  timestamp: number;
-};
+import type { ClientSceneEvent, ServerSceneState } from "@repo/sharedTypes";
 
 export class ClientNetworkManager {
-  public clientId: string;
+  public clientId: string | null = null;
+
+  public serverStateBuffer: ServerSceneState[] = [];
 
   private ws: WebSocket;
 
-  public eventsBuffer: BufferedSceneEvent[] = [];
-
   public constructor() {
-    this.clientId = crypto.randomUUID();
-
     this.ws = new WebSocket("ws://localhost:8080");
     this.ws.onopen = () => console.log("WebSocket connected");
     this.ws.onmessage = (wsEvent) => {
       try {
-        const parsed = JSON.parse(String(wsEvent.data)) as SceneEvent;
-        this.eventsBuffer.push({
-          sceneEvent: parsed,
-          timestamp: performance.now(),
-        });
+        const parsed = JSON.parse(String(wsEvent.data)) as ServerSceneState;
+        this.serverStateBuffer.push(parsed);
       } catch {
         /* ignore malformed messages */
       }
     };
   }
 
-  public sendMessage(message: SceneEvent) {
+  public sendMessage(message: ClientSceneEvent) {
     if (this.ws.readyState !== WebSocket.OPEN) return;
     this.ws.send(
       JSON.stringify({
@@ -41,6 +31,7 @@ export class ClientNetworkManager {
   }
 
   public cleanUp() {
+    this.serverStateBuffer.length = 0;
     this.ws.close();
   }
 }

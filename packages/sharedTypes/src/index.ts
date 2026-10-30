@@ -1,10 +1,14 @@
+export type User = {
+  id: string;
+  name?: string;
+};
+
 export type GridType = "square" | "hexFlat" | "hexPointy";
 
 export type GridConfig = {
   gridType: GridType;
   numRows: number;
   numCols: number;
-  gridColor: string;
 };
 
 export type SimplePoint = {
@@ -17,12 +21,30 @@ export const toSimplePoint = (point: {
   y: number;
 }): SimplePoint => ({ x: point.x, y: point.y });
 
+export type Posession = "client" | "server" | "idle";
+
 export type SceneObject = {
   position: SimplePoint;
   imagePath: string;
+  posession: Posession;
 };
 
-export type Posession = "client" | "server" | "idle";
+export type ServerSceneState = {
+  objects: Record<string, SceneObject>;
+  gridConfig: GridConfig;
+  users: Record<string, User>;
+};
+
+export type CreateEvent = {
+  type: "create";
+  id: string;
+  object: SceneObject;
+};
+
+export type DestroyEvent = {
+  type: "destroy";
+  id: string;
+};
 
 export type ClaimEvent = {
   type: "claim";
@@ -40,4 +62,9 @@ export type DestinationChangeEvent = {
   newDestination: SimplePoint;
 };
 
-export type SceneEvent = ClaimEvent | RelinquishEvent | DestinationChangeEvent;
+export type ClientSceneEvent =
+  | CreateEvent
+  | DestroyEvent
+  | ClaimEvent
+  | RelinquishEvent
+  | DestinationChangeEvent;

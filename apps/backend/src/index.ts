@@ -1,7 +1,5 @@
-import { createHttpServer } from "./createHttpServer";
-import { createWebSocketServer } from "./createWebsocketServer";
+import { SessionManager } from "./sessionManager";
 
-const server = createHttpServer();
-createWebSocketServer(server);
+new SessionManager();
 
 console.log("Backend service running");

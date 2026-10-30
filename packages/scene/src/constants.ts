@@ -1,3 +1,5 @@
+import type { GridConfig } from "@repo/sharedTypes";
+
 /** Constants related to client-side scene rendering and animation */
 export const sceneRendering = {
   gridSpaceSize: 100,
@@ -9,9 +11,16 @@ export const sceneRendering = {
   maxFPS: 60,
 };
 
+/** The default grid configuration on first load */
+export const defaultGridConfig: GridConfig = {
+  gridType: "square",
+  numRows: 10,
+  numCols: 10,
+};
+
 /** Constants related to client/server network communication */
 export const networking = {
-  objectDragUpdateInterval: 250,
+  objectDragUpdateInterval: 100,
 };
 
 /** Asset paths for scene elements */

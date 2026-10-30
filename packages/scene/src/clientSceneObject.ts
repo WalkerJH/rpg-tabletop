@@ -77,7 +77,7 @@ export class ClientSceneObject extends Container {
 
   public updateDestination(newDestination: Point) {
     if (this.destination) return;
-    if (this.posession === "client") {
+    if (this.posession !== "server") {
       this.scene.networking.sendMessage({
         type: "destination_change",
         objectId: this.id,
@@ -223,7 +223,7 @@ export class ClientSceneObject extends Container {
       this.sizeAnimationProgress = Math.min(
         1,
         this.sizeAnimationProgress +
-          ticker.deltaMS / sceneRendering.dragSizeAnimationDur,
+        ticker.deltaMS / sceneRendering.dragSizeAnimationDur,
       );
       const scale = lerp(
         this.sizeAnimationFrom,
@@ -237,8 +237,11 @@ export class ClientSceneObject extends Container {
     }
 
     if (this.isSelected && this.scene.input.keyboard.check("delete")) {
+      this.scene.networking.sendMessage({
+        type: "destroy",
+        id: this.id,
+      });
       this.destroy({ children: true });
-      // TODO: send descruction event to the server
     }
   };
 

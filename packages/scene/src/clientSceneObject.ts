@@ -171,7 +171,7 @@ export class ClientSceneObject extends Container {
   private getMovementSpeed(target: Point, movement: MovementKind) {
     if (movement === "keyboard") return sceneRendering.moveSpeed;
 
-    const catchUpSeconds = sceneRendering.dragCatchUpMs / 1000;
+    const catchUpSeconds = networking.objectDragUpdateInterval / 1000;
     return Math.min(
       getDistance(this.position, target) / catchUpSeconds,
       sceneRendering.dragMaxSpeed,

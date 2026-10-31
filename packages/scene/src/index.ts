@@ -7,6 +7,7 @@ import {
   type Point,
   type Texture,
 } from "pixi.js";
+import { Camera } from "./camera.js";
 import { ClientNetworkManager } from "./clientNetworkManager.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
 import { imageAssetPaths, sceneRendering } from "./constants.js";
@@ -64,7 +65,6 @@ export const initScene = async (element: HTMLElement) => {
   });
   element.appendChild(app.canvas);
   app.stage.eventMode = "static";
-  app.stage.hitArea = app.screen;
   app.ticker.maxFPS = sceneRendering.maxFPS;
 
   const mouse = new Mouse(app);
@@ -82,6 +82,13 @@ export const initScene = async (element: HTMLElement) => {
 
   const networking = new ClientNetworkManager();
 
+  const gridWidth =
+    sceneRendering.gridSpaceSize * sceneRendering.defaultGridCols;
+  const gridHeight =
+    sceneRendering.gridSpaceSize * sceneRendering.defaultGridRows;
+  const camera = new Camera(app, gridWidth, gridHeight);
+  camera.resetView();
+
   const clientScene = {
     app,
     input: {
@@ -89,6 +96,7 @@ export const initScene = async (element: HTMLElement) => {
       keyboard,
     },
     networking,
+    camera,
     imageAssets,
     objects: new Map<string, ClientSceneObject>(),
   };
@@ -96,11 +104,7 @@ export const initScene = async (element: HTMLElement) => {
   scene = clientScene;
 
   app.stage.addChild(
-    new SquareGrid(
-      sceneRendering.gridSpaceSize,
-      sceneRendering.gridSpaceSize * sceneRendering.defaultGridCols,
-      sceneRendering.gridSpaceSize * sceneRendering.defaultGridRows,
-    ),
+    new SquareGrid(sceneRendering.gridSpaceSize, gridWidth, gridHeight),
   );
 
   // TODO: remove once drag-and-drop to add scene elements is implemented
@@ -130,6 +134,7 @@ export const cleanUpScene = () => {
 
   scene.input.mouse.cleanUp();
   scene.input.keyboard.cleanUp();
+  scene.camera.cleanUp();
   scene.networking.cleanUp();
   serverUpdateHandler?.cleanUp();
   serverUpdateHandler = null;

@@ -7,22 +7,29 @@ export const networking = {
 
 /** Constants related to client-side scene rendering and animation */
 export const sceneRendering = {
+  /** Size of a single grid space */
   gridSpaceSize: 100,
+  /**  */
   defaultGridRows: 10,
   defaultGridCols: 10,
   /** Keyboard movement speed in pixels per second. */
   moveSpeed: 600,
-  /**
-   * Time a remote object takes to catch up to a single drag update, in ms.
-   * Kept in sync with the drag update interval so remote motion looks continuous
-   * rather than stop-and-go.
-   */
-  dragCatchUpMs: networking.objectDragUpdateInterval,
   /** Upper bound for drag catch-up speed, in pixels per second. */
   dragMaxSpeed: 3000,
+  /** Growth factor while dragging an object */
   dragSizeAnimationAmt: 0.08,
+  /** Drag grow/shrink animation duration */
   dragSizeAnimationDur: 60,
   maxFPS: 60,
+  /** Camera (pan/zoom) bounds and easing */
+  minZoom: 0.25,
+  maxZoom: 4,
+  /** Wheel deltaY to zoom-factor multiplier. */
+  wheelZoomSpeed: 0.0015,
+  /** Zoom easing rate; higher eases faster. */
+  zoomSmoothness: 12,
+  /** Pan easing rate; higher feels snappier. */
+  panSmoothness: 20,
 };
 
 /** The default grid configuration on first load */

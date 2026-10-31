@@ -65,7 +65,6 @@ export const initScene = async (element: HTMLElement) => {
   });
   element.appendChild(app.canvas);
   app.stage.eventMode = "static";
-  app.ticker.maxFPS = sceneRendering.maxFPS;
 
   const mouse = new Mouse(app);
   const keyboard = new Keyboard({

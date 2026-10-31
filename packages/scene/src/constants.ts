@@ -9,8 +9,9 @@ export const networking = {
 export const sceneRendering = {
   /** Size of a single grid space */
   gridSpaceSize: 100,
-  /**  */
+  /** Default number of grid rows */
   defaultGridRows: 10,
+  /** Default number of grid columns */
   defaultGridCols: 10,
   /** Keyboard movement speed in pixels per second. */
   moveSpeed: 600,
@@ -20,9 +21,9 @@ export const sceneRendering = {
   dragSizeAnimationAmt: 0.08,
   /** Drag grow/shrink animation duration */
   dragSizeAnimationDur: 60,
-  maxFPS: 60,
-  /** Camera (pan/zoom) bounds and easing */
+  /** Minimum camera zoom factor */
   minZoom: 0.25,
+  /** Maximum camera zoom factor */
   maxZoom: 4,
   /** Wheel deltaY to zoom-factor multiplier. */
   wheelZoomSpeed: 0.0015,

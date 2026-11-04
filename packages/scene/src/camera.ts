@@ -17,8 +17,6 @@ import { sceneRendering } from "./constants.js";
  */
 export class Camera {
   private readonly app: Application;
-  private readonly gridWidth: number;
-  private readonly gridHeight: number;
 
   /**
    * Stage hit area in stage-local coordinates. Unlike `app.screen`, this is
@@ -44,10 +42,8 @@ export class Camera {
   private readonly boundWheel = this.handleWheel.bind(this);
   private readonly boundTick = this.onTick.bind(this);
 
-  public constructor(app: Application, gridWidth: number, gridHeight: number) {
+  public constructor(app: Application) {
     this.app = app;
-    this.gridWidth = gridWidth;
-    this.gridHeight = gridHeight;
 
     this.app.stage.on("pointerdown", this.boundPointerDown);
     this.app.stage.on("pointermove", this.boundPointerMove);
@@ -61,12 +57,12 @@ export class Camera {
   }
 
   /** Smoothly center the grid at scale 1. */
-  public resetView() {
+  public resetView(gridWidth: number, gridHeight: number) {
     this.targetScale = 1;
     this.zoomAnchor = null;
     this.targetPosition.set(
-      (this.app.screen.width - this.gridWidth) / 2,
-      (this.app.screen.height - this.gridHeight) / 2,
+      (this.app.screen.width - gridWidth) / 2,
+      (this.app.screen.height - gridHeight) / 2,
     );
   }
 

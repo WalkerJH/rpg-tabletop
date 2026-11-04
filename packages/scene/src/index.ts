@@ -85,8 +85,7 @@ export const initScene = async (element: HTMLElement) => {
     sceneRendering.gridSpaceSize * sceneRendering.defaultGridCols;
   const gridHeight =
     sceneRendering.gridSpaceSize * sceneRendering.defaultGridRows;
-  const camera = new Camera(app, gridWidth, gridHeight);
-  camera.resetView();
+  const camera = new Camera(app);
 
   const clientScene = {
     app,

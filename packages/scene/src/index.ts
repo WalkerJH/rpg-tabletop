@@ -1,11 +1,11 @@
 import type { GridConfig } from "@repo/sharedTypes";
-import { snapToSquareGrid } from "@repo/utils";
+import { snapToGrid } from "@repo/utils";
 import { toSimplePoint } from "@repo/validation";
 import {
   Application,
   Assets,
   type FederatedPointerEvent,
-  type Point,
+  Point,
   type Texture,
 } from "pixi.js";
 import { applyGridConfig } from "./applyGridConfig.js";
@@ -83,6 +83,51 @@ export const setGridConfig = (gridConfig: GridConfig) => {
   });
 };
 
+/**
+ * Snapshot for the UI layer: the scene's current grid configuration. Safe to
+ * call at any point in the scene lifecycle; returns the default configuration
+ * before initialization and after clean-up. Returns the same object reference
+ * between changes, making it suitable as a React `useSyncExternalStore`
+ * snapshot.
+ */
+export const getGridConfig = (): GridConfig =>
+  scene?.grid.config ?? defaultGridConfig;
+
+/**
+ * Command from the UI layer: create a new scene object at the grid cell under
+ * the given browser (client) coordinates, e.g. from a drag-and-drop drop
+ * event. Safe to call at any point in the scene lifecycle; it is a no-op
+ * before initialization and after clean-up.
+ */
+export const createSceneObject = (
+  imagePath: string,
+  clientX: number,
+  clientY: number,
+) => {
+  if (!scene) return;
+
+  // Convert browser coordinates into stage (world) space: translate into
+  // canvas-relative screen space, then let Pixi invert the stage transform
+  // (the camera's pan and zoom), like the federated events'
+  // `getLocalPosition(stage)` does.
+  const canvasRect = scene.app.canvas.getBoundingClientRect();
+  const stagePosition = scene.app.stage.toLocal(
+    new Point(clientX - canvasRect.left, clientY - canvasRect.top),
+  );
+
+  // Hex grids offset their bounding box to start at (0, 0) in the stage, so
+  // snapping must happen in the grid's local space, not stage space.
+  const snappedPosition = scene.grid.toStageSpace(
+    snapToGrid(
+      scene.grid.config.gridType,
+      scene.grid.toGridSpace(stagePosition),
+      sceneRendering.gridSpaceSize,
+    ),
+  );
+
+  createObject(crypto.randomUUID(), snappedPosition, imagePath);
+};
+
 export const initScene = async (element: HTMLElement) => {
   if (scene) {
     throw new Error("Scene is already initialized");
@@ -135,18 +180,6 @@ export const initScene = async (element: HTMLElement) => {
   };
 
   app.stage.addChild(scene.grid);
-
-  // TODO: remove once drag-and-drop to add scene elements is implemented
-  mouse.addOnClickListener((event) => {
-    if (event.button === 2) {
-      const localPosition = event.getLocalPosition(app.stage);
-      createObject(
-        crypto.randomUUID(),
-        snapToSquareGrid(localPosition, sceneRendering.gridSpaceSize),
-        imageAssetPaths.person,
-      );
-    }
-  });
 
   serverUpdateHandler = new ServerUpdateHandler(scene);
 

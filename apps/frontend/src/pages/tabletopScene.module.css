@@ -12,3 +12,27 @@
   height: 100%;
   width: 100%;
 }
+
+.objectPalette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.objectIcon {
+  width: var(--size-icon-lg);
+  /* Let pointer events drive the drag instead of scrolling on touch devices. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.dragGhost {
+  position: fixed;
+  width: var(--size-icon-lg);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.8;
+  visibility: hidden;
+}

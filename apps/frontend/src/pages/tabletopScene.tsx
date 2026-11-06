@@ -1,16 +1,19 @@
 import {
   cleanUpScene,
-  defaultGridConfig,
+  createSceneObject,
+  getGridConfig,
+  imageAssetPaths,
   initScene,
-  sceneEvents,
   setGridConfig as setSceneGridConfig,
 } from "@repo/scene";
-import type { GridConfig, GridType } from "@repo/sharedTypes";
-import { useEffect, useRef, useState } from "react";
+import type { GridType } from "@repo/sharedTypes";
+import { useEffect, useRef } from "react";
 import {
   type RadioButtonOption,
   RadioButtons,
 } from "../components/radioButtons";
+import { usePaletteDrag } from "../hooks/usePaletteDrag";
+import { useSceneData } from "../hooks/useSceneData";
 import styles from "./tabletopScene.module.css";
 
 const gridTypeOptions: RadioButtonOption<GridType>[] = [
@@ -19,9 +22,14 @@ const gridTypeOptions: RadioButtonOption<GridType>[] = [
   { label: "Pointy-Top Hex", value: "hexPointy" },
 ];
 
+const objectOptions: { label: string; imagePath: string }[] = [
+  { label: "Person", imagePath: imageAssetPaths.person },
+  { label: "Circle", imagePath: imageAssetPaths.circle },
+  { label: "Small circle", imagePath: imageAssetPaths.circleSmall },
+];
+
 export const TabletopScene = () => {
   const sceneContainerRef = useRef<HTMLDivElement>(null);
-  const [gridConfig, setGridConfig] = useState<GridConfig>(defaultGridConfig);
 
   const sceneLifecycle = useRef<Promise<void>>(Promise.resolve());
 
@@ -52,19 +60,26 @@ export const TabletopScene = () => {
     };
   }, []);
 
-  useEffect(() => {
-    // Pixi -> React: keep the UI in sync when the grid config changes for any
-    // reason (e.g. another client changed it and the server broadcast it).
-    return sceneEvents.on("gridConfigChanged", setGridConfig);
-  }, []);
+  const gridConfig = useSceneData("gridConfigChanged", getGridConfig);
 
-  // React -> Pixi: forward UI commands to the scene imperatively, without
-  // flowing Pixi state through effects or props.
   const handleGridTypeChange = (value: GridType) => {
-    const nextConfig = { ...gridConfig, gridType: value };
-    setGridConfig(nextConfig);
-    setSceneGridConfig(nextConfig);
+    setSceneGridConfig({ ...gridConfig, gridType: value });
   };
+
+  const isOverScene = (clientX: number, clientY: number) => {
+    const container = sceneContainerRef.current;
+    return (
+      !!container &&
+      container.contains(document.elementFromPoint(clientX, clientY))
+    );
+  };
+
+  const { ghostRef, startDrag, moveDrag, endDrag, cancelDrag } = usePaletteDrag(
+    {
+      isDropTarget: isOverScene,
+      onDrop: createSceneObject,
+    },
+  );
 
   return (
     <div className={styles.pageContainer}>
@@ -75,8 +90,32 @@ export const TabletopScene = () => {
           value={gridConfig.gridType}
           onChange={handleGridTypeChange}
         />
+        <div className={styles.objectPalette}>
+          {objectOptions.map((option) => (
+            <img
+              key={option.imagePath}
+              className={styles.objectIcon}
+              src={option.imagePath}
+              alt={option.label}
+              title={option.label}
+              // img elements are natively draggable by default; without this,
+              // the browser starts a native drag on pointer move, cancelling
+              // our pointer-driven drag.
+              draggable={false}
+              onPointerDown={(event) => startDrag(event, option.imagePath)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={cancelDrag}
+            />
+          ))}
+        </div>
       </div>
-      <div ref={sceneContainerRef} className={styles.pixiContainer} />
+      <section
+        ref={sceneContainerRef}
+        className={styles.pixiContainer}
+        aria-label="Tabletop scene"
+      />
+      <img ref={ghostRef} className={styles.dragGhost} alt="" />
     </div>
   );
 };

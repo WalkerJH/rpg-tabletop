@@ -19,12 +19,11 @@ const parseMessage = (raw: string): Record<string, unknown> | null => {
 
 /**
  * Parse a raw client message into a ClientSceneEvent, sanitizing every field.
- * Returns null for anything that is not a fully valid event: malformed JSON,
- * unknown event types, or events with missing or invalid required fields.
- * Coercible fields (grid configs, points, movement kinds) are sanitized in
- * place rather than rejected.
+ * Returns null for anything that can't be resolved to a valid event.
  */
-export const parseClientSceneEvent = (raw: string): ClientSceneEvent | null => {
+export const sanitizeClientSceneEvent = (
+  raw: string,
+): ClientSceneEvent | null => {
   const message = parseMessage(raw);
   if (!message) return null;
 

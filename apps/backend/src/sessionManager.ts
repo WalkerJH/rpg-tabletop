@@ -3,7 +3,7 @@ import type { ServerEvent, ServerSceneState } from "@repo/sharedTypes";
 import {
   getPossessionClientId,
   isIdlePossession,
-  parseClientSceneEvent,
+  sanitizeClientSceneEvent,
 } from "@repo/validation";
 import { WebSocket, WebSocketServer } from "ws";
 import { createHttpServer } from "./createHttpServer.js";
@@ -54,9 +54,7 @@ export class SessionManager {
       });
 
       ws.on("message", (data) => {
-        // Reject malformed input at the boundary; parseClientSceneEvent also
-        // sanitizes every field so untrusted data never reaches scene state.
-        const messageData = parseClientSceneEvent(data.toString());
+        const messageData = sanitizeClientSceneEvent(data.toString());
         if (!messageData) {
           logger.warn(
             { clientId: userId },
@@ -163,8 +161,6 @@ export class SessionManager {
             break;
           }
           case "grid_config_change": {
-            // Already sanitized by parseClientSceneEvent; the stored value is
-            // also what late-joining clients receive via "welcome".
             this.sceneState.gridConfig = messageData.gridConfig;
             this.broadcast(
               {

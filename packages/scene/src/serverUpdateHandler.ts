@@ -76,13 +76,8 @@ export class ServerUpdateHandler {
       case "object_possession_changed": {
         const current = objectTargets.get(event.id);
         if (current) {
-          // Preserve the position/movement from a move event in the same tick;
-          // only the possession is authoritative here.
           current.posession = event.posession;
         } else {
-          // Don't create a movement target at the current interpolated position;
-          // that would clobber an in-flight interpolation to the object's real
-          // authoritative position. Only the possession changes this tick.
           objectTargets.set(event.id, {
             posession: event.posession,
           });

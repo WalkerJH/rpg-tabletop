@@ -1,9 +1,14 @@
 import type { MovementKind, Possession, SimplePoint } from "@repo/sharedTypes";
 import {
   getDistance,
+  getHexCenter,
+  getHexLayout,
+  type HexMoveDirection,
   lerp,
+  moveHexInDirection,
   moveTowardsPoint,
-  snapToSquareGrid,
+  pixelToHex,
+  snapToGrid,
 } from "@repo/utils";
 import {
   getPossessionClientId,
@@ -39,7 +44,7 @@ export class ClientSceneObject extends Container {
   /** Server-reported position and the speed used to ease toward it. */
   private serverTarget: { position: Point; speed: number } | null = null;
 
-  public isDragging = false;
+  private isClientDragging = false;
   private dragOffset: Point | null = null;
   private dragSendAccumulator = 0;
 
@@ -138,7 +143,7 @@ export class ClientSceneObject extends Container {
     } else if (
       target.possession !== undefined &&
       !this.isOwnedByMe() &&
-      !this.isDragging
+      !this.isClientDragging
     ) {
       this.possession = target.possession;
     }
@@ -148,7 +153,7 @@ export class ClientSceneObject extends Container {
       return;
     }
 
-    if (this.isOwnedByMe() || this.isDragging) return;
+    if (this.isOwnedByMe() || this.isClientDragging) return;
 
     if (this.localDestination) return;
 
@@ -194,7 +199,7 @@ export class ClientSceneObject extends Container {
         }
       }
 
-      if (this.isIdle() && !this.isDragging) {
+      if (this.isIdle() && !this.isClientDragging) {
         this.scene.networking.sendMessage({
           type: "claim",
           objectId: this.id,
@@ -203,7 +208,7 @@ export class ClientSceneObject extends Container {
         this.localDestination = null;
         this.serverTarget = null;
         const localPosition = event.getLocalPosition(this.scene.app.stage);
-        this.isDragging = true;
+        this.isClientDragging = true;
         this.dragOffset = new Point(
           localPosition.x - this.x,
           localPosition.y - this.y,
@@ -230,11 +235,9 @@ export class ClientSceneObject extends Container {
   };
 
   private handleGlobalPointerUp = (event: FederatedPointerEvent) => {
-    if (this.isDragging && event.button === 0 && this.isOwnedByMe()) {
-      this.applyClientMove(
-        snapToSquareGrid(this.position, sceneRendering.gridSpaceSize),
-      );
-      this.isDragging = false;
+    if (this.isClientDragging && event.button === 0 && this.isOwnedByMe()) {
+      this.applyClientMove(this.snapToCell(this.position));
+      this.isClientDragging = false;
       this.dragOffset = null;
       this.dragSendAccumulator = 0;
       this.sizeAnimationFrom = this.scale.x;
@@ -249,33 +252,66 @@ export class ClientSceneObject extends Container {
     }
   };
 
+  /**
+   * Snaps a stage-space position to the center of the nearest cell of the
+   * active grid, translating through grid-local space first since hex grids
+   * are offset within the stage.
+   */
+  private snapToCell(position: Point): Point {
+    const grid = this.scene.grid;
+    return grid.toStageSpace(
+      snapToGrid(
+        grid.config.gridType,
+        grid.toGridSpace(position),
+        sceneRendering.gridSpaceSize,
+      ),
+    );
+  }
+
+  /**
+   * Returns the destination for one keyboard-driven cell step in the given
+   * screen-space direction. Square grids step one cell edge; hex grids move
+   * to the adjacent hex and land on its center.
+   */
+  private getKeyboardStep(direction: HexMoveDirection): Point {
+    const { gridType } = this.scene.grid.config;
+
+    if (gridType === "square") {
+      const dCol = direction === "left" ? -1 : direction === "right" ? 1 : 0;
+      const dRow = direction === "up" ? -1 : direction === "down" ? 1 : 0;
+      return new Point(
+        this.x + dCol * sceneRendering.gridSpaceSize,
+        this.y + dRow * sceneRendering.gridSpaceSize,
+      );
+    }
+
+    // Matches the layout renderHex draws with, so steps land on hex centers.
+    const layout = getHexLayout(gridType, sceneRendering.gridSpaceSize);
+    const from = pixelToHex(this.scene.grid.toGridSpace(this.position), layout);
+    const to = moveHexInDirection(from, layout, direction);
+
+    return this.scene.grid.toStageSpace(getHexCenter(to, layout));
+  }
+
   private onTick = (ticker: Ticker) => {
-    if (this.isIdle() && this.isSelected && !this.isDragging) {
+    if (this.isIdle() && this.isSelected && !this.isClientDragging) {
       if (this.scene.input.keyboard.check("left")) {
-        this.applyClientMove(
-          new Point(this.x - sceneRendering.gridSpaceSize, this.y),
-        );
+        this.applyClientMove(this.getKeyboardStep("left"));
       }
       if (this.scene.input.keyboard.check("right")) {
-        this.applyClientMove(
-          new Point(this.x + sceneRendering.gridSpaceSize, this.y),
-        );
+        this.applyClientMove(this.getKeyboardStep("right"));
       }
       if (this.scene.input.keyboard.check("up")) {
-        this.applyClientMove(
-          new Point(this.x, this.y - sceneRendering.gridSpaceSize),
-        );
+        this.applyClientMove(this.getKeyboardStep("up"));
       }
       if (this.scene.input.keyboard.check("down")) {
-        this.applyClientMove(
-          new Point(this.x, this.y + sceneRendering.gridSpaceSize),
-        );
+        this.applyClientMove(this.getKeyboardStep("down"));
       }
     }
 
     this.stepMovement(ticker);
 
-    if (this.isOwnedByMe() && this.isDragging) {
+    if (this.isOwnedByMe() && this.isClientDragging) {
       const mousePosition = this.scene.input.mouse.position;
       if (mousePosition) {
         this.position = new Point(

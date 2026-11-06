@@ -1,6 +1,6 @@
 import type { GridConfig, GridType } from "@repo/sharedTypes";
 import { sanitizeGridConfig } from "@repo/validation";
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, Point } from "pixi.js";
 import { type GridRenderer, renderHex, renderSquare } from "./gridRenderers.js";
 
 const renderers: Record<GridType, GridRenderer> = {
@@ -50,6 +50,21 @@ export class Grid extends Container {
     this.gridConfig = nextConfig;
     this.render();
     return true;
+  }
+
+  /**
+   * Convert a stage-space point into this grid's local space. The grid
+   * renderer offsets hex grids so their bounding box starts at (0, 0) in the
+   * parent, and the grid never carries scale or rotation relative to the
+   * stage, so the translation is exactly the container position.
+   */
+  public toGridSpace(point: Point): Point {
+    return new Point(point.x - this.position.x, point.y - this.position.y);
+  }
+
+  /** Convert a grid-local point back into stage space. */
+  public toStageSpace(point: Point): Point {
+    return new Point(point.x + this.position.x, point.y + this.position.y);
   }
 
   private render() {

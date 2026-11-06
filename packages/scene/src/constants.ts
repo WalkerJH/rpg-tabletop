@@ -7,7 +7,11 @@ export const networking = {
 
 /** Constants related to client-side scene rendering and animation */
 export const sceneRendering = {
-  /** Size of a single grid space */
+  /**
+   * Size of a single grid space: the edge length of square cells, and the
+   * inner (flat-to-flat) diameter of hex cells, so that objects sized to the
+   * grid space fit within a hex's flats.
+   */
   gridSpaceSize: 100,
   /** Default number of grid rows */
   defaultGridRows: 10,

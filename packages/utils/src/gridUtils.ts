@@ -1,4 +1,4 @@
-import type { HexGridType } from "@repo/sharedTypes";
+import type { GridType, HexGridType } from "@repo/sharedTypes";
 import { type Graphics, Point, type StrokeStyle } from "pixi.js";
 import { lerp } from "./mathUtils.js";
 
@@ -37,6 +37,20 @@ export type HexLayout = {
   orientation: HexGridType;
   size: number;
 };
+
+/**
+ * Builds the hex layout matching the given grid space size, which defines a
+ * hex's inner (flat-to-flat) diameter so that objects sized to the grid space
+ * fit within its flats. The radius is therefore gridSize / sqrt(3), since
+ * inradius = sqrt(3)/2 * radius.
+ */
+export const getHexLayout = (
+  orientation: HexGridType,
+  gridSize: number,
+): HexLayout => ({
+  orientation,
+  size: gridSize / Math.sqrt(3),
+});
 
 /** A movement direction in screen space, for keyboard-driven hex movement. */
 export type HexMoveDirection = "up" | "down" | "left" | "right";
@@ -168,4 +182,20 @@ export const drawHex = (
   }
   graphics.closePath();
   graphics.stroke(stroke);
+};
+
+/**
+ * Snaps a position to the center of the nearest cell, given a grid type
+ * and grid cell size. `gridSize` represents the width and height of square
+ * cells, and the inner (flat-to-flat) diameter of hex cells.
+ */
+export const snapToGrid = (
+  gridType: GridType,
+  position: Point,
+  gridSize: number,
+): Point => {
+  if (gridType === "square") {
+    return snapToSquareGrid(position, gridSize);
+  }
+  return snapToHexGrid(position, getHexLayout(gridType, gridSize));
 };

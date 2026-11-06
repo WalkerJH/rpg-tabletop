@@ -1,5 +1,5 @@
 import type { GridConfig, HexGridType } from "@repo/sharedTypes";
-import { drawHex } from "@repo/utils";
+import { drawHex, getHexLayout } from "@repo/utils";
 import { type Container, type Graphics, Point } from "pixi.js";
 import { sceneRendering } from "./constants.js";
 
@@ -35,7 +35,8 @@ export const renderSquare: GridRenderer = (
 
 export const renderHex: GridRenderer = (grid, graphics, gridConfig) => {
   const hexType = gridConfig.gridType as HexGridType;
-  const radius = sceneRendering.gridSpaceSize / 2;
+  // Hexes are sized by their inner (flat-to-flat) diameter, not their outer one.
+  const radius = getHexLayout(hexType, sceneRendering.gridSpaceSize).size;
   const isPointy = hexType === "hexPointy";
   const sqrt3 = Math.sqrt(3);
 

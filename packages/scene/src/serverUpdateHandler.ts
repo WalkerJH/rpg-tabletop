@@ -8,6 +8,7 @@ import type {
 } from "@repo/sharedTypes";
 import { Point } from "pixi.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
+import { applyGridConfig } from "./gridManager.js";
 import type { ClientScene } from "./index.js";
 
 /**
@@ -108,12 +109,18 @@ export class ServerUpdateHandler {
         }
         break;
       }
+      case "grid_config_changed": {
+        applyGridConfig(this.scene, event.gridConfig);
+        break;
+      }
     }
   }
 
   private applyServerState(state: ServerSceneState) {
     const objectTargets = new Map<string, ObjectTarget>();
     this.lastSequenceByObject.clear();
+
+    applyGridConfig(this.scene, state.gridConfig);
 
     for (const [id, seq] of Object.entries(state.objectSequences)) {
       this.lastSequenceByObject.set(id, seq);
@@ -202,6 +209,9 @@ function getEventIdentity(event: ServerEvent): {
   switch (event.type) {
     case "welcome":
     case "sync":
+    // Grid config changes are not tied to an object sequence; they are always
+    // applied as full-state replacements and are idempotent.
+    case "grid_config_changed":
       return { id: null, sequence: 0 };
     case "object_created":
       return { id: event.id, sequence: event.sequence };

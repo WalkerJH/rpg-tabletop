@@ -13,6 +13,32 @@ export type GridConfig = {
   numCols: number;
 };
 
+const GRID_TYPES: readonly GridType[] = ["square", "hexFlat", "hexPointy"];
+
+const MIN_GRID_DIMENSION = 1;
+const MAX_GRID_DIMENSION = 200;
+
+const sanitizeGridDimension = (value: unknown): number => {
+  const parsed = Math.floor(Number(value));
+  if (!Number.isFinite(parsed)) return MIN_GRID_DIMENSION;
+  return Math.min(MAX_GRID_DIMENSION, Math.max(MIN_GRID_DIMENSION, parsed));
+};
+
+/**
+ * Coerce untrusted grid config data (e.g. received over the network) into a
+ * valid GridConfig, falling back to safe defaults for invalid fields.
+ */
+export const sanitizeGridConfig = (value: unknown): GridConfig => {
+  const raw = (value ?? {}) as Partial<GridConfig>;
+  return {
+    gridType: GRID_TYPES.includes(raw.gridType as GridType)
+      ? (raw.gridType as GridType)
+      : "square",
+    numRows: sanitizeGridDimension(raw.numRows),
+    numCols: sanitizeGridDimension(raw.numCols),
+  };
+};
+
 export type SimplePoint = {
   x: number;
   y: number;
@@ -63,7 +89,8 @@ export type ServerEvent =
   | ObjectCreatedEvent
   | ObjectDestroyedEvent
   | ObjectMovedEvent
-  | ObjectPossessionChangedEvent;
+  | ObjectPossessionChangedEvent
+  | GridConfigChangedEvent;
 
 export type WelcomeEvent = {
   type: "welcome";
@@ -108,6 +135,11 @@ export type ObjectPossessionChangedEvent = {
   posession: Posession;
 };
 
+export type GridConfigChangedEvent = {
+  type: "grid_config_changed";
+  gridConfig: GridConfig;
+};
+
 export type CreateEvent = {
   type: "create";
   id: string;
@@ -141,4 +173,10 @@ export type ClientSceneEvent =
   | DestroyEvent
   | ClaimEvent
   | RelinquishEvent
-  | DestinationChangeEvent;
+  | DestinationChangeEvent
+  | GridConfigChangeEvent;
+
+export type GridConfigChangeEvent = {
+  type: "grid_config_change";
+  gridConfig: GridConfig;
+};

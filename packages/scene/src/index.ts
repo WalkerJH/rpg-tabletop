@@ -3,6 +3,7 @@ import { snapToSquareGrid } from "@repo/utils";
 import {
   Application,
   Assets,
+  Container,
   type FederatedPointerEvent,
   type Point,
   type Texture,
@@ -15,13 +16,14 @@ import {
   imageAssetPaths,
   sceneRendering,
 } from "./constants.js";
-import { HexGrid } from "./hexGrid.js";
+import { sceneEvents } from "./events.js";
+import { applyGridConfig, createGrid } from "./gridManager.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
 import { ServerUpdateHandler } from "./serverUpdateHandler.js";
-import { SquareGrid } from "./squareGrid.js";
 
 export * from "./constants.js";
+export * from "./events.js";
 
 export type ClientScene = {
   app: Application;
@@ -34,6 +36,8 @@ export type ClientScene = {
   imageAssets: Record<string, Texture>;
   objects: Map<string, ClientSceneObject>;
   gridConfig: GridConfig;
+  /** The container rendering the current grid type. */
+  grid: Container;
 };
 
 let scene: ClientScene | null = null;
@@ -58,6 +62,24 @@ const createObject = (id: string, position: Point, imagePath: string) => {
       imagePath,
       posession: "idle",
     },
+  });
+
+  sceneEvents.emit("objectCreated", id);
+};
+
+/**
+ * Command from the UI layer: apply a new grid configuration to the scene and
+ * sync it to the server. Safe to call at any point in the scene lifecycle; it
+ * is a no-op before initialization, after clean-up, and when the config is
+ * unchanged.
+ */
+export const setGridConfig = (gridConfig: GridConfig) => {
+  if (!scene) return;
+  if (!applyGridConfig(scene, gridConfig)) return;
+
+  scene.networking.sendMessage({
+    type: "grid_config_change",
+    gridConfig,
   });
 };
 
@@ -110,17 +132,13 @@ export const initScene = async (element: HTMLElement) => {
     imageAssets,
     objects: new Map<string, ClientSceneObject>(),
     gridConfig: defaultGridConfig,
+    // Placeholder; the grid classes need a fully constructed scene, so the
+    // real grid container is created right below.
+    grid: new Container(),
   };
 
-  if (defaultGridConfig.gridType === "square") {
-    app.stage.addChild(new SquareGrid(scene));
-  }
-  if (
-    scene.gridConfig.gridType === "hexFlat" ||
-    scene.gridConfig.gridType === "hexPointy"
-  ) {
-    app.stage.addChild(new HexGrid(scene));
-  }
+  scene.grid = createGrid(scene);
+  app.stage.addChild(scene.grid);
 
   // TODO: remove once drag-and-drop to add scene elements is implemented
   mouse.addOnClickListener((event) => {

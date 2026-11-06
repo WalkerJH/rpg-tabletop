@@ -35,7 +35,7 @@ export const sceneRendering = {
 
 /** The default grid configuration on first load */
 export const defaultGridConfig: GridConfig = {
-  gridType: "hexFlat",
+  gridType: "square",
   numRows: 10,
   numCols: 10,
 };

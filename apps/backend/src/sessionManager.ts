@@ -4,6 +4,7 @@ import type {
   ServerEvent,
   ServerSceneState,
 } from "@repo/sharedTypes";
+import { sanitizeGridConfig } from "@repo/sharedTypes";
 import { WebSocket, WebSocketServer } from "ws";
 import { createHttpServer } from "./createHttpServer.js";
 import { logger } from "./logger.js";
@@ -172,6 +173,25 @@ export class SessionManager {
                 "Scene object moved",
               );
             }
+            break;
+          }
+          case "grid_config_change": {
+            // Sanitize untrusted client input before persisting it; the stored
+            // value is also what late-joining clients receive via "welcome".
+            this.sceneState.gridConfig = sanitizeGridConfig(
+              messageData.gridConfig,
+            );
+            this.broadcast(
+              {
+                type: "grid_config_changed",
+                gridConfig: this.sceneState.gridConfig,
+              },
+              ws,
+            );
+            logger.debug(
+              { clientId: userId, gridConfig: this.sceneState.gridConfig },
+              "Grid config changed",
+            );
             break;
           }
         }

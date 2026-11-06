@@ -28,10 +28,8 @@ export class HexGrid extends Container {
     this.graphics.clear();
 
     // Draw a pseudo-rectangular grid, centered at the origin so that the
-    // center of the first hex (0, 0) sits at (0, 0) in local space. This
-    // matches the coordinate system of the hex utils in @repo/utils, so
-    // local positions can be snapped directly with pixelToHex and
-    // snapToHexGrid. Pointy-top grids stagger odd rows to the right by half
+    // center of the first hex (0, 0) sits at (0, 0) in local space.
+    // Pointy-top grids stagger odd rows to the right by half
     // the column spacing, while flat-top grids stagger odd columns down by
     // half the row spacing.
     for (let row = 0; row < numRows; row++) {

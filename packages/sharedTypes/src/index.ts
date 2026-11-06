@@ -19,7 +19,7 @@ export type SimplePoint = {
 };
 
 /** Server-side an object is either idle or owned by a specific client. */
-export type Posession = "idle" | { clientId: string };
+export type Possession = "idle" | { clientId: string };
 
 /**
  * Why an object's position changed. Determines how remote clients animate
@@ -30,7 +30,7 @@ export type MovementKind = "keyboard" | "drag";
 export type SceneObject = {
   position: SimplePoint;
   imagePath: string;
-  posession: Posession;
+  possession: Possession;
 };
 
 export type ServerSceneState = {
@@ -80,7 +80,7 @@ export type ObjectMovedEvent = {
 export type ObjectPossessionChangedEvent = {
   type: "object_possession_changed";
   id: string;
-  posession: Posession;
+  possession: Possession;
 };
 
 export type GridConfigChangedEvent = {

@@ -1,6 +1,10 @@
-import type { Posession, SceneObject, SimplePoint } from "@repo/sharedTypes";
+import type { Possession, SceneObject, SimplePoint } from "@repo/sharedTypes";
 import { asNonEmptyString, sanitizeFiniteNumber } from "./primitives.js";
 
+/**
+ * Coerce an object containing x and y numbers (e.g. a Pixi Point) into
+ * a simple point object containing only the cartesian x and y.
+ */
 export const toSimplePoint = (point: {
   x: number;
   y: number;
@@ -20,24 +24,28 @@ export const sanitizeSimplePoint = (value: unknown): SimplePoint => {
 };
 
 /**
- * Coerce untrusted scene object data (e.g. received over the network) into a
- * valid SceneObject. Possession is server-managed state, so it is always
- * reset to idle; objects are claimed through dedicated events afterwards.
+ * Sanitize the object payload of a client `create` event into a valid
+ * SceneObject. Fields the client may choose (position, imagePath) are coerced
+ * into a valid shape. Possession is server-managed state, so it is forced to
+ * idle regardless of the payload; claiming happens only through dedicated
+ * claim/relinquish events. This function is specific to that boundary — do not
+ * reuse it for data the server owns, or possession would be wiped.
  */
 export const sanitizeSceneObject = (value: unknown): SceneObject => {
   const raw = (value ?? {}) as Partial<SceneObject>;
   return {
     position: sanitizeSimplePoint(raw.position),
     imagePath: asNonEmptyString(raw.imagePath) ?? "",
-    posession: "idle",
+    possession: "idle",
   };
 };
 
 /** Server-side an object is either idle or owned by a specific client. */
-export const isIdlePosession = (posession: Posession): posession is "idle" =>
-  posession === "idle";
+export const isIdlePossession = (
+  possession: Possession,
+): possession is "idle" => possession === "idle";
 
-export const getPosessionClientId = (
-  posession: Posession,
+export const getPossessionClientId = (
+  possession: Possession,
 ): string | undefined =>
-  typeof posession === "object" ? posession.clientId : undefined;
+  typeof possession === "object" ? possession.clientId : undefined;

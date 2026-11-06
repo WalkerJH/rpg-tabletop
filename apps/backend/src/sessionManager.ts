@@ -1,6 +1,10 @@
 import { defaultGridConfig } from "@repo/scene";
 import type { ServerEvent, ServerSceneState } from "@repo/sharedTypes";
-import { parseClientSceneEvent } from "@repo/validation";
+import {
+  getPossessionClientId,
+  isIdlePossession,
+  parseClientSceneEvent,
+} from "@repo/validation";
 import { WebSocket, WebSocketServer } from "ws";
 import { createHttpServer } from "./createHttpServer.js";
 import { logger } from "./logger.js";
@@ -98,13 +102,13 @@ export class SessionManager {
           }
           case "claim": {
             const sceneObject = this.sceneState.objects[messageData.objectId];
-            if (sceneObject && sceneObject.posession === "idle") {
-              sceneObject.posession = { clientId: userId };
+            if (sceneObject && isIdlePossession(sceneObject.possession)) {
+              sceneObject.possession = { clientId: userId };
               this.broadcast(
                 {
                   type: "object_possession_changed",
                   id: messageData.objectId,
-                  posession: sceneObject.posession,
+                  possession: sceneObject.possession,
                 },
                 ws,
               );
@@ -118,12 +122,12 @@ export class SessionManager {
           case "relinquish": {
             const sceneObject = this.sceneState.objects[messageData.objectId];
             if (sceneObject) {
-              sceneObject.posession = "idle";
+              sceneObject.possession = "idle";
               this.broadcast(
                 {
                   type: "object_possession_changed",
                   id: messageData.objectId,
-                  posession: "idle",
+                  possession: "idle",
                 },
                 ws,
               );
@@ -185,16 +189,13 @@ export class SessionManager {
         for (const [objectId, object] of Object.entries(
           this.sceneState.objects,
         )) {
-          if (
-            typeof object.posession === "object" &&
-            object.posession.clientId === userId
-          ) {
-            object.posession = "idle";
+          if (getPossessionClientId(object.possession) === userId) {
+            object.possession = "idle";
             this.broadcast(
               {
                 type: "object_possession_changed",
                 id: objectId,
-                posession: "idle",
+                possession: "idle",
               },
               ws,
             );

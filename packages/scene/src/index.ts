@@ -60,7 +60,7 @@ const createObject = (id: string, position: Point, imagePath: string) => {
     object: {
       position: toSimplePoint(position),
       imagePath,
-      posession: "idle",
+      possession: "idle",
     },
   });
 

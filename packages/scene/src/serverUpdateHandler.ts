@@ -1,6 +1,6 @@
 import type {
   MovementKind,
-  Posession,
+  Possession,
   SceneObject,
   ServerEvent,
   ServerSceneState,
@@ -19,7 +19,7 @@ import type { ClientScene } from "./index.js";
 type ObjectTarget = {
   position?: SimplePoint;
   movement?: MovementKind;
-  posession?: Posession;
+  possession?: Possession;
 };
 
 export class ServerUpdateHandler {
@@ -76,10 +76,10 @@ export class ServerUpdateHandler {
       case "object_possession_changed": {
         const current = objectTargets.get(event.id);
         if (current) {
-          current.posession = event.posession;
+          current.possession = event.possession;
         } else {
           objectTargets.set(event.id, {
-            posession: event.posession,
+            possession: event.possession,
           });
         }
         break;
@@ -108,7 +108,7 @@ export class ServerUpdateHandler {
         this.updateObjectTarget(id, objectTargets, {
           position: serverObject.position,
           movement: "keyboard",
-          posession: serverObject.posession,
+          possession: serverObject.possession,
         });
       } else {
         this.createObject(id, serverObject);
@@ -135,7 +135,7 @@ export class ServerUpdateHandler {
     object.applyServerTarget({
       position: serverObject.position,
       movement: "keyboard",
-      posession: serverObject.posession,
+      possession: serverObject.possession,
     });
 
     this.scene.app.stage.addChild(object);
@@ -158,7 +158,7 @@ export class ServerUpdateHandler {
       position:
         target.position ?? current?.position ?? this.getObjectPosition(id),
       movement: target.movement ?? current?.movement ?? "keyboard",
-      posession: target.posession ?? current?.posession,
+      possession: target.possession ?? current?.possession,
     });
   }
 

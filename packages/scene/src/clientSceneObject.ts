@@ -1,11 +1,15 @@
-import type { MovementKind, Posession, SimplePoint } from "@repo/sharedTypes";
+import type { MovementKind, Possession, SimplePoint } from "@repo/sharedTypes";
 import {
   getDistance,
   lerp,
   moveTowardsPoint,
   snapToSquareGrid,
 } from "@repo/utils";
-import { toSimplePoint } from "@repo/validation";
+import {
+  getPossessionClientId,
+  isIdlePossession,
+  toSimplePoint,
+} from "@repo/validation";
 import {
   Container,
   type DestroyOptions,
@@ -21,11 +25,11 @@ import type { ClientScene } from "./index.js";
 export type ServerTarget = {
   position?: SimplePoint;
   movement?: MovementKind;
-  posession?: Posession;
+  possession?: Possession;
 };
 
 export class ClientSceneObject extends Container {
-  public posession: Posession = "idle";
+  public possession: Possession = "idle";
 
   public isSelected = false;
   private selectionIndicator: Graphics | null = null;
@@ -86,22 +90,18 @@ export class ClientSceneObject extends Container {
   }
 
   public isIdle(): boolean {
-    return this.posession === "idle";
+    return isIdlePossession(this.possession);
   }
 
   public isOwnedByMe(): boolean {
     const myClientId = this.scene.networking.clientId;
-    return (
-      typeof this.posession === "object" &&
-      this.posession.clientId === myClientId
-    );
+    return getPossessionClientId(this.possession) === myClientId;
   }
 
   public isOwnedByOther(): boolean {
-    const myClientId = this.scene.networking.clientId;
     return (
-      typeof this.posession === "object" &&
-      this.posession.clientId !== myClientId
+      !isIdlePossession(this.possession) &&
+      getPossessionClientId(this.possession) !== this.scene.networking.clientId
     );
   }
 
@@ -125,21 +125,22 @@ export class ClientSceneObject extends Container {
    */
   public applyServerTarget(target: ServerTarget) {
     const isOwnedByOtherNow =
-      target.posession !== undefined &&
-      typeof target.posession === "object" &&
-      target.posession.clientId !== this.scene.networking.clientId;
+      target.possession !== undefined &&
+      !isIdlePossession(target.possession) &&
+      getPossessionClientId(target.possession) !==
+        this.scene.networking.clientId;
 
-    if (isOwnedByOtherNow && target.posession !== undefined) {
-      this.posession = target.posession;
+    if (isOwnedByOtherNow && target.possession !== undefined) {
+      this.possession = target.possession;
       this.deselect();
       this.localDestination = null;
       this.serverTarget = null;
     } else if (
-      target.posession !== undefined &&
+      target.possession !== undefined &&
       !this.isOwnedByMe() &&
       !this.isDragging
     ) {
-      this.posession = target.posession;
+      this.possession = target.possession;
     }
 
     if (target.position === undefined) {
@@ -198,7 +199,7 @@ export class ClientSceneObject extends Container {
           type: "claim",
           objectId: this.id,
         });
-        this.posession = { clientId: myClientId };
+        this.possession = { clientId: myClientId };
         this.localDestination = null;
         this.serverTarget = null;
         const localPosition = event.getLocalPosition(this.scene.app.stage);
@@ -244,7 +245,7 @@ export class ClientSceneObject extends Container {
         type: "relinquish",
         objectId: this.id,
       });
-      this.posession = "idle";
+      this.possession = "idle";
     }
   };
 
@@ -333,7 +334,7 @@ export class ClientSceneObject extends Container {
       if (this.localDestination) {
         this.localDestination = null;
         if (this.isOwnedByMe()) {
-          this.posession = "idle";
+          this.possession = "idle";
         }
       } else {
         this.serverTarget = null;

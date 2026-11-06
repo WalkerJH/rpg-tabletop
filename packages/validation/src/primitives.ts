@@ -1,9 +1,3 @@
-/**
- * Runtime coercion helpers for untrusted data (e.g. values received over the
- * network). Every helper accepts `unknown` and returns a guaranteed-valid
- * value, falling back to a safe default instead of throwing.
- */
-
 /** Coerce untrusted numeric input into a finite number, or the fallback. */
 export const sanitizeFiniteNumber = (
   value: unknown,

@@ -3,7 +3,6 @@ import { snapToSquareGrid } from "@repo/utils";
 import {
   Application,
   Assets,
-  Container,
   type FederatedPointerEvent,
   type Point,
   type Texture,
@@ -17,7 +16,8 @@ import {
   sceneRendering,
 } from "./constants.js";
 import { sceneEvents } from "./events.js";
-import { applyGridConfig, createGrid } from "./gridManager.js";
+import { Grid } from "./grid.js";
+import { applyGridConfig } from "./gridManager.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
 import { ServerUpdateHandler } from "./serverUpdateHandler.js";
@@ -35,9 +35,8 @@ export type ClientScene = {
   camera: Camera;
   imageAssets: Record<string, Texture>;
   objects: Map<string, ClientSceneObject>;
-  gridConfig: GridConfig;
-  /** The container rendering the current grid type. */
-  grid: Container;
+  /** The container rendering the current grid type; owns the grid config. */
+  grid: Grid;
 };
 
 let scene: ClientScene | null = null;
@@ -131,13 +130,9 @@ export const initScene = async (element: HTMLElement) => {
     camera,
     imageAssets,
     objects: new Map<string, ClientSceneObject>(),
-    gridConfig: defaultGridConfig,
-    // Placeholder; the grid classes need a fully constructed scene, so the
-    // real grid container is created right below.
-    grid: new Container(),
+    grid: new Grid(defaultGridConfig),
   };
 
-  scene.grid = createGrid(scene);
   app.stage.addChild(scene.grid);
 
   // TODO: remove once drag-and-drop to add scene elements is implemented

@@ -76,11 +76,6 @@ export type ServerSceneState = {
   objects: Record<string, SceneObject>;
   gridConfig: GridConfig;
   users: Record<string, User>;
-  /**
-   * Monotonic sequence numbers per object. Used by clients to discard stale
-   * updates that may arrive out of order due to network jitter.
-   */
-  objectSequences: Record<string, number>;
 };
 
 export type ServerEvent =
@@ -105,23 +100,17 @@ export type SyncEvent = {
 
 export type ObjectCreatedEvent = {
   type: "object_created";
-  /** Monotonic sequence number for this object. */
-  sequence: number;
   id: string;
   object: SceneObject;
 };
 
 export type ObjectDestroyedEvent = {
   type: "object_destroyed";
-  /** Monotonic sequence number for this object. */
-  sequence: number;
   id: string;
 };
 
 export type ObjectMovedEvent = {
   type: "object_moved";
-  /** Monotonic sequence number for this object. */
-  sequence: number;
   id: string;
   position: SimplePoint;
   movement: MovementKind;
@@ -129,8 +118,6 @@ export type ObjectMovedEvent = {
 
 export type ObjectPossessionChangedEvent = {
   type: "object_possession_changed";
-  /** Monotonic sequence number for this object. */
-  sequence: number;
   id: string;
   posession: Posession;
 };

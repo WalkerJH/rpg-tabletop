@@ -17,7 +17,6 @@ export class SessionManager {
     users: {},
     objects: {},
     gridConfig: defaultGridConfig,
-    objectSequences: {},
   };
 
   private broadcast(event: ServerEvent, sender?: WebSocket) {
@@ -35,17 +34,6 @@ export class SessionManager {
     if (client.readyState === WebSocket.OPEN) {
       client.send(JSON.stringify(event));
     }
-  }
-
-  /**
-   * Allocate the next sequence number for an object. Sequence numbers grow
-   * monotonically so clients can drop stale out-of-order updates.
-   */
-  private nextSequence(id: string): number {
-    const current = this.sceneState.objectSequences[id] ?? 0;
-    const next = current + 1;
-    this.sceneState.objectSequences[id] = next;
-    return next;
   }
 
   public constructor() {
@@ -71,12 +59,10 @@ export class SessionManager {
 
         switch (messageData.type) {
           case "create": {
-            const sequence = this.nextSequence(messageData.id);
             this.sceneState.objects[messageData.id] = messageData.object;
             this.broadcast(
               {
                 type: "object_created",
-                sequence,
                 id: messageData.id,
                 object: messageData.object,
               },
@@ -94,10 +80,9 @@ export class SessionManager {
           }
           case "destroy": {
             if (this.sceneState.objects[messageData.id]) {
-              const sequence = this.nextSequence(messageData.id);
               delete this.sceneState.objects[messageData.id];
               this.broadcast(
-                { type: "object_destroyed", sequence, id: messageData.id },
+                { type: "object_destroyed", id: messageData.id },
                 ws,
               );
               logger.debug(
@@ -110,12 +95,10 @@ export class SessionManager {
           case "claim": {
             const sceneObject = this.sceneState.objects[messageData.objectId];
             if (sceneObject && sceneObject.posession === "idle") {
-              const sequence = this.nextSequence(messageData.objectId);
               sceneObject.posession = { clientId: userId };
               this.broadcast(
                 {
                   type: "object_possession_changed",
-                  sequence,
                   id: messageData.objectId,
                   posession: sceneObject.posession,
                 },
@@ -131,12 +114,10 @@ export class SessionManager {
           case "relinquish": {
             const sceneObject = this.sceneState.objects[messageData.objectId];
             if (sceneObject) {
-              const sequence = this.nextSequence(messageData.objectId);
               sceneObject.posession = "idle";
               this.broadcast(
                 {
                   type: "object_possession_changed",
-                  sequence,
                   id: messageData.objectId,
                   posession: "idle",
                 },
@@ -152,12 +133,10 @@ export class SessionManager {
           case "destination_change": {
             const sceneObject = this.sceneState.objects[messageData.objectId];
             if (sceneObject) {
-              const sequence = this.nextSequence(messageData.objectId);
               sceneObject.position = messageData.newDestination;
               this.broadcast(
                 {
                   type: "object_moved",
-                  sequence,
                   id: messageData.objectId,
                   position: messageData.newDestination,
                   movement: messageData.movement,
@@ -208,12 +187,10 @@ export class SessionManager {
             typeof object.posession === "object" &&
             object.posession.clientId === userId
           ) {
-            const sequence = this.nextSequence(objectId);
             object.posession = "idle";
             this.broadcast(
               {
                 type: "object_possession_changed",
-                sequence,
                 id: objectId,
                 posession: "idle",
               },

@@ -23,12 +23,6 @@ type ObjectTarget = {
 };
 
 export class ServerUpdateHandler {
-  /**
-   * Last-applied server sequence number per object. Used to drop stale
-   * updates that may arrive out of order due to network jitter.
-   */
-  private lastSequenceByObject = new Map<string, number>();
-
   public constructor(private scene: ClientScene) {
     this.scene.app.ticker.add(this.applyServerUpdates);
   }
@@ -40,7 +34,6 @@ export class ServerUpdateHandler {
     const objectTargets = new Map<string, ObjectTarget>();
 
     for (const event of events) {
-      if (!this.isEventCurrent(event)) continue;
       this.handleEvent(event, objectTargets);
     }
 
@@ -50,19 +43,6 @@ export class ServerUpdateHandler {
       object.applyServerTarget(target);
     }
   };
-
-  /** Check whether an event is newer than the last one applied for its object. */
-  private isEventCurrent(event: ServerEvent): boolean {
-    const { id, sequence } = getEventIdentity(event);
-    if (id === null) return true;
-
-    const last = this.lastSequenceByObject.get(id);
-    if (last !== undefined && sequence <= last) {
-      return false;
-    }
-    this.lastSequenceByObject.set(id, sequence);
-    return true;
-  }
 
   private handleEvent(
     event: ServerEvent,
@@ -118,13 +98,8 @@ export class ServerUpdateHandler {
 
   private applyServerState(state: ServerSceneState) {
     const objectTargets = new Map<string, ObjectTarget>();
-    this.lastSequenceByObject.clear();
 
     applyGridConfig(this.scene, state.gridConfig);
-
-    for (const [id, seq] of Object.entries(state.objectSequences)) {
-      this.lastSequenceByObject.set(id, seq);
-    }
 
     for (const [id, object] of this.scene.objects) {
       if (!state.objects[id]) {
@@ -199,27 +174,5 @@ export class ServerUpdateHandler {
 
   public cleanUp() {
     this.scene.app.ticker.remove(this.applyServerUpdates);
-  }
-}
-
-function getEventIdentity(event: ServerEvent): {
-  id: string | null;
-  sequence: number;
-} {
-  switch (event.type) {
-    case "welcome":
-    case "sync":
-    // Grid config changes are not tied to an object sequence; they are always
-    // applied as full-state replacements and are idempotent.
-    case "grid_config_changed":
-      return { id: null, sequence: 0 };
-    case "object_created":
-      return { id: event.id, sequence: event.sequence };
-    case "object_destroyed":
-      return { id: event.id, sequence: event.sequence };
-    case "object_moved":
-      return { id: event.id, sequence: event.sequence };
-    case "object_possession_changed":
-      return { id: event.id, sequence: event.sequence };
   }
 }

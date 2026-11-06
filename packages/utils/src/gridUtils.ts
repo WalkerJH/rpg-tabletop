@@ -2,10 +2,6 @@ import type { HexGridType } from "@repo/sharedTypes";
 import { type Graphics, Point, type StrokeStyle } from "pixi.js";
 import { lerp } from "./mathUtils.js";
 
-/**
- * Snaps a point to the center of the nearest square grid cell, given the grid
- * cell size. Returns the aligned coordinates as a new Point.
- */
 export const snapToSquareGrid = (position: Point, gridSize: number) => {
   const halfSize = gridSize / 2;
   return new Point(
@@ -14,18 +10,10 @@ export const snapToSquareGrid = (position: Point, gridSize: number) => {
   );
 };
 
-/**
- * Returns the Euclidean distance between two points.
- */
 export const getDistance = (a: Point, b: Point) => {
   return Math.hypot(b.x - a.x, b.y - a.y);
 };
 
-/**
- * Moves from a start point toward an end point by a fixed step size
- * ("speed"), returning the resulting point. If the step exceeds the
- * remaining distance, the result is the end point.
- */
 export const moveTowardsPoint = (start: Point, end: Point, speed: number) => {
   const totalDistance = getDistance(start, end);
   const time = speed / totalDistance;
@@ -59,7 +47,7 @@ const SQRT3 = Math.sqrt(3);
  * Rounds fractional axial coordinates to the nearest integer hex, by
  * rounding the equivalent cube coordinates and repairing whichever axis has
  * the largest rounding error, so that the cube constraint q + r + s = 0
- * always holds. This is the core of pixel-to-hex snapping.
+ * always holds.
  */
 const roundAxial = (q: number, r: number): HexPoint => {
   const s = -q - r;
@@ -81,10 +69,6 @@ const roundAxial = (q: number, r: number): HexPoint => {
   return { q: rq, r: rr };
 };
 
-/**
- * Returns the pixel centerpoint of the hex at the given axial coordinate,
- * based on the grid layout.
- */
 export const getHexCenter = (hex: HexPoint, layout: HexLayout): Point => {
   const { size } = layout;
 
@@ -94,11 +78,6 @@ export const getHexCenter = (hex: HexPoint, layout: HexLayout): Point => {
   return new Point(size * 1.5 * hex.q, size * SQRT3 * (hex.r + hex.q / 2));
 };
 
-/**
- * Finds the hex nearest to the given pixel position and returns its axial
- * coordinates, based on the grid layout. Works for both orientations. Use
- * snapToHexGrid to get the hex's pixel centerpoint directly.
- */
 export const pixelToHex = (pixel: Point, layout: HexLayout): HexPoint => {
   const { size } = layout;
 
@@ -114,10 +93,6 @@ export const pixelToHex = (pixel: Point, layout: HexLayout): HexPoint => {
   return roundAxial(q, r);
 };
 
-/**
- * Snaps a pixel position to the centerpoint of the nearest hex, based on
- * the grid layout.
- */
 export const snapToHexGrid = (pixel: Point, layout: HexLayout): Point => {
   return getHexCenter(pixelToHex(pixel, layout), layout);
 };
@@ -137,10 +112,6 @@ export const getHexOffset = (hex: HexPoint, layout: HexLayout) => {
   return { col: hex.q, row: hex.r + (hex.q - (hex.q & 1)) / 2 };
 };
 
-/**
- * Converts offset (column, row) coordinates back to an axial hex
- * coordinate. See getHexOffset.
- */
 export const offsetToHex = (
   col: number,
   row: number,
@@ -161,12 +132,6 @@ export const offsetToHex = (
  * neighbors, so each step visually swings sideways by sqrt(3)/2 * size while
  * descending a row. For flat-top layouts this is mirrored: vertical
  * neighbors are direct and horizontal movement waltzes.
- *
- * The waltz is implemented implicitly: a screen-space step always advances
- * the column or row by one in offset space, and converting back to axial
- * coordinates yields the correct diagonal neighbor. This also means
- * rectangular bounds (numCols x numRows) can be enforced by clamping the
- * offset coordinates before converting back.
  */
 export const moveHexInDirection = (
   hex: HexPoint,
@@ -181,11 +146,6 @@ export const moveHexInDirection = (
   return offsetToHex(col + dCol, row + dRow, layout);
 };
 
-/**
- * Draws a hexagon outline on a Pixi Graphics object, centered at the given
- * point with the given radius. Orientation is either flat-top or
- * pointy-top, and the outline is stroked with the given style.
- */
 export const drawHex = (
   graphics: Graphics,
   center: Point,

@@ -1,10 +1,6 @@
 import { defaultGridConfig } from "@repo/scene";
-import type {
-  ClientSceneEvent,
-  ServerEvent,
-  ServerSceneState,
-} from "@repo/sharedTypes";
-import { sanitizeGridConfig } from "@repo/sharedTypes";
+import type { ServerEvent, ServerSceneState } from "@repo/sharedTypes";
+import { parseClientSceneEvent } from "@repo/validation";
 import { WebSocket, WebSocketServer } from "ws";
 import { createHttpServer } from "./createHttpServer.js";
 import { logger } from "./logger.js";
@@ -54,8 +50,16 @@ export class SessionManager {
       });
 
       ws.on("message", (data) => {
-        const message = data.toString();
-        const messageData = JSON.parse(message) as ClientSceneEvent;
+        // Reject malformed input at the boundary; parseClientSceneEvent also
+        // sanitizes every field so untrusted data never reaches scene state.
+        const messageData = parseClientSceneEvent(data.toString());
+        if (!messageData) {
+          logger.warn(
+            { clientId: userId },
+            "Ignoring malformed client message",
+          );
+          return;
+        }
 
         switch (messageData.type) {
           case "create": {
@@ -155,11 +159,9 @@ export class SessionManager {
             break;
           }
           case "grid_config_change": {
-            // Sanitize untrusted client input before persisting it; the stored
-            // value is also what late-joining clients receive via "welcome".
-            this.sceneState.gridConfig = sanitizeGridConfig(
-              messageData.gridConfig,
-            );
+            // Already sanitized by parseClientSceneEvent; the stored value is
+            // also what late-joining clients receive via "welcome".
+            this.sceneState.gridConfig = messageData.gridConfig;
             this.broadcast(
               {
                 type: "grid_config_changed",

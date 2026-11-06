@@ -7,8 +7,8 @@ import type {
   SimplePoint,
 } from "@repo/sharedTypes";
 import { Point } from "pixi.js";
+import { applyGridConfig } from "./applyGridConfig.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
-import { applyGridConfig } from "./gridManager.js";
 import type { ClientScene } from "./index.js";
 
 /**

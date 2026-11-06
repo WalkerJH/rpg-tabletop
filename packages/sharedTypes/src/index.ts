@@ -13,52 +13,13 @@ export type GridConfig = {
   numCols: number;
 };
 
-const GRID_TYPES: readonly GridType[] = ["square", "hexFlat", "hexPointy"];
-
-const MIN_GRID_DIMENSION = 1;
-const MAX_GRID_DIMENSION = 200;
-
-const sanitizeGridDimension = (value: unknown): number => {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isFinite(parsed)) return MIN_GRID_DIMENSION;
-  return Math.min(MAX_GRID_DIMENSION, Math.max(MIN_GRID_DIMENSION, parsed));
-};
-
-/**
- * Coerce untrusted grid config data (e.g. received over the network) into a
- * valid GridConfig, falling back to safe defaults for invalid fields.
- */
-export const sanitizeGridConfig = (value: unknown): GridConfig => {
-  const raw = (value ?? {}) as Partial<GridConfig>;
-  return {
-    gridType: GRID_TYPES.includes(raw.gridType as GridType)
-      ? (raw.gridType as GridType)
-      : "square",
-    numRows: sanitizeGridDimension(raw.numRows),
-    numCols: sanitizeGridDimension(raw.numCols),
-  };
-};
-
 export type SimplePoint = {
   x: number;
   y: number;
 };
 
-export const toSimplePoint = (point: {
-  x: number;
-  y: number;
-}): SimplePoint => ({ x: point.x, y: point.y });
-
 /** Server-side an object is either idle or owned by a specific client. */
 export type Posession = "idle" | { clientId: string };
-
-export const isIdlePosession = (posession: Posession): posession is "idle" =>
-  posession === "idle";
-
-export const getPosessionClientId = (
-  posession: Posession,
-): string | undefined =>
-  typeof posession === "object" ? posession.clientId : undefined;
 
 /**
  * Why an object's position changed. Determines how remote clients animate

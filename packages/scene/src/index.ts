@@ -1,5 +1,6 @@
-import { type GridConfig, toSimplePoint } from "@repo/sharedTypes";
+import type { GridConfig } from "@repo/sharedTypes";
 import { snapToSquareGrid } from "@repo/utils";
+import { toSimplePoint } from "@repo/validation";
 import {
   Application,
   Assets,
@@ -7,6 +8,7 @@ import {
   type Point,
   type Texture,
 } from "pixi.js";
+import { applyGridConfig } from "./applyGridConfig.js";
 import { Camera } from "./camera.js";
 import { ClientNetworkManager } from "./clientNetworkManager.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
@@ -17,7 +19,6 @@ import {
 } from "./constants.js";
 import { sceneEvents } from "./events.js";
 import { Grid } from "./grid.js";
-import { applyGridConfig } from "./gridManager.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
 import { ServerUpdateHandler } from "./serverUpdateHandler.js";

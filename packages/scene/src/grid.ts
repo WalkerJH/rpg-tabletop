@@ -1,8 +1,5 @@
-import {
-  type GridConfig,
-  type GridType,
-  sanitizeGridConfig,
-} from "@repo/sharedTypes";
+import type { GridConfig, GridType } from "@repo/sharedTypes";
+import { sanitizeGridConfig } from "@repo/validation";
 import { Container, Graphics } from "pixi.js";
 import { type GridRenderer, renderHex, renderSquare } from "./gridRenderers.js";
 

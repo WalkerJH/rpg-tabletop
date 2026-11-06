@@ -1,15 +1,11 @@
-import {
-  type MovementKind,
-  type Posession,
-  type SimplePoint,
-  toSimplePoint,
-} from "@repo/sharedTypes";
+import type { MovementKind, Posession, SimplePoint } from "@repo/sharedTypes";
 import {
   getDistance,
   lerp,
   moveTowardsPoint,
   snapToSquareGrid,
 } from "@repo/utils";
+import { toSimplePoint } from "@repo/validation";
 import {
   Container,
   type DestroyOptions,

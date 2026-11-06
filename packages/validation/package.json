@@ -1,0 +1,22 @@
+{
+  "name": "@repo/validation",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@repo/config": "^0.0.0",
+    "@repo/sharedTypes": "^0.0.0",
+    "typescript": "^6.0.3"
+  }
+}

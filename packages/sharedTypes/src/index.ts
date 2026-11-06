@@ -3,7 +3,9 @@ export type User = {
   name?: string;
 };
 
-export type GridType = "square" | "hexFlat" | "hexPointy";
+export type HexGridType = "hexFlat" | "hexPointy";
+
+export type GridType = "square" | HexGridType;
 
 export type GridConfig = {
   gridType: GridType;

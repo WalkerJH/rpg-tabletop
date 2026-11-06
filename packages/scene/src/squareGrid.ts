@@ -1,25 +1,11 @@
 import { Container, Graphics } from "pixi.js";
+import { sceneRendering } from "./constants.js";
+import type { ClientScene } from "./index.js";
 
 export class SquareGrid extends Container {
   private graphics = new Graphics();
 
-  public updateConfiguration(update: {
-    gridSpaceSize?: number;
-    gridWidth?: number;
-    gridHeight?: number;
-  }) {
-    if (update.gridSpaceSize) this.gridSpaceSize = update.gridSpaceSize;
-    if (update.gridWidth) this.gridWidth = update.gridWidth;
-    if (update.gridHeight) this.gridHeight = update.gridHeight;
-
-    this.render();
-  }
-
-  public constructor(
-    private gridSpaceSize: number,
-    private gridWidth: number,
-    private gridHeight: number,
-  ) {
+  public constructor(private scene: ClientScene) {
     super();
 
     this.addChild(this.graphics);
@@ -27,7 +13,10 @@ export class SquareGrid extends Container {
   }
 
   private render() {
-    const { gridSpaceSize, gridWidth, gridHeight } = this;
+    const { numCols, numRows } = this.scene.gridConfig;
+    const gridSpaceSize = sceneRendering.gridSpaceSize;
+    const gridWidth = gridSpaceSize * numCols;
+    const gridHeight = gridSpaceSize * numRows;
 
     this.graphics.clear();
 

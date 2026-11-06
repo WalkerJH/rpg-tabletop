@@ -1,4 +1,4 @@
-import { toSimplePoint } from "@repo/sharedTypes";
+import { type GridConfig, toSimplePoint } from "@repo/sharedTypes";
 import { snapToSquareGrid } from "@repo/utils";
 import {
   Application,
@@ -10,7 +10,12 @@ import {
 import { Camera } from "./camera.js";
 import { ClientNetworkManager } from "./clientNetworkManager.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
-import { imageAssetPaths, sceneRendering } from "./constants.js";
+import {
+  defaultGridConfig,
+  imageAssetPaths,
+  sceneRendering,
+} from "./constants.js";
+import { HexGrid } from "./hexGrid.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
 import { ServerUpdateHandler } from "./serverUpdateHandler.js";
@@ -18,7 +23,18 @@ import { SquareGrid } from "./squareGrid.js";
 
 export * from "./constants.js";
 
-export type ClientScene = Awaited<ReturnType<typeof initScene>>;
+export type ClientScene = {
+  app: Application;
+  input: {
+    mouse: Mouse;
+    keyboard: Keyboard<"up" | "left" | "down" | "right" | "delete">;
+  };
+  networking: ClientNetworkManager;
+  camera: Camera;
+  imageAssets: Record<string, Texture>;
+  objects: Map<string, ClientSceneObject>;
+  gridConfig: GridConfig;
+};
 
 let scene: ClientScene | null = null;
 let hostElement: HTMLElement | null = null;
@@ -81,13 +97,9 @@ export const initScene = async (element: HTMLElement) => {
 
   const networking = new ClientNetworkManager();
 
-  const gridWidth =
-    sceneRendering.gridSpaceSize * sceneRendering.defaultGridCols;
-  const gridHeight =
-    sceneRendering.gridSpaceSize * sceneRendering.defaultGridRows;
   const camera = new Camera(app);
 
-  const clientScene = {
+  scene = {
     app,
     input: {
       mouse,
@@ -97,13 +109,18 @@ export const initScene = async (element: HTMLElement) => {
     camera,
     imageAssets,
     objects: new Map<string, ClientSceneObject>(),
+    gridConfig: defaultGridConfig,
   };
 
-  scene = clientScene;
-
-  app.stage.addChild(
-    new SquareGrid(sceneRendering.gridSpaceSize, gridWidth, gridHeight),
-  );
+  if (defaultGridConfig.gridType === "square") {
+    app.stage.addChild(new SquareGrid(scene));
+  }
+  if (
+    scene.gridConfig.gridType === "hexFlat" ||
+    scene.gridConfig.gridType === "hexPointy"
+  ) {
+    app.stage.addChild(new HexGrid(scene));
+  }
 
   // TODO: remove once drag-and-drop to add scene elements is implemented
   mouse.addOnClickListener((event) => {
@@ -117,9 +134,9 @@ export const initScene = async (element: HTMLElement) => {
     }
   });
 
-  serverUpdateHandler = new ServerUpdateHandler(clientScene);
+  serverUpdateHandler = new ServerUpdateHandler(scene);
 
-  return clientScene;
+  return scene;
 };
 
 export const cleanUpScene = () => {

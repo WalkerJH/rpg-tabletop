@@ -1,9 +1,7 @@
 import { sceneCommands } from "@repo/scene";
 import { type RefObject, useEffect, useRef } from "react";
 
-/**
- * Mount and unmount the tabletop scene into the `containerRef` element.
- */
+/** Mount and unmount the tabletop scene into the `containerRef` element. */
 export const useSceneLifecycle = (
   containerRef: RefObject<HTMLDivElement>,
 ): void => {

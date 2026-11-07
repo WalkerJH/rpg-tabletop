@@ -1,4 +1,4 @@
-import type { MovementKind, Possession, SimplePoint } from "@repo/sharedTypes";
+import type { MovementKind, Possession } from "@repo/sharedTypes";
 import {
   getDistance,
   getHexCenter,
@@ -25,13 +25,7 @@ import {
   type Ticker,
 } from "pixi.js";
 import { networking, sceneRendering } from "./constants.js";
-import type { ClientScene } from "./scene.js";
-
-export type ServerTarget = {
-  position?: SimplePoint;
-  movement?: MovementKind;
-  possession?: Possession;
-};
+import type { ClientScene, ObjectServerTarget } from "./types.js";
 
 export class ClientSceneObject extends Container {
   public possession: Possession = "idle";
@@ -128,7 +122,7 @@ export class ClientSceneObject extends Container {
    * treated as a target to interpolate toward, not an instantaneous move,
    * unless the object is owned locally or currently being dragged.
    */
-  public applyServerTarget(target: ServerTarget) {
+  public applyServerTarget(target: ObjectServerTarget) {
     const isOwnedByOtherNow =
       target.possession !== undefined &&
       !isIdlePossession(target.possession) &&
@@ -258,7 +252,7 @@ export class ClientSceneObject extends Container {
    * are offset within the stage.
    */
   private snapToCell(position: Point): Point {
-    const grid = this.scene.grid;
+    const grid = this.scene.grid.renderer;
     return grid.toStageSpace(
       snapToGrid(
         grid.config.gridType,
@@ -287,10 +281,13 @@ export class ClientSceneObject extends Container {
 
     // Matches the layout renderHex draws with, so steps land on hex centers.
     const layout = getHexLayout(gridType, sceneRendering.gridSpaceSize);
-    const from = pixelToHex(this.scene.grid.toGridSpace(this.position), layout);
+    const from = pixelToHex(
+      this.scene.grid.renderer.toGridSpace(this.position),
+      layout,
+    );
     const to = moveHexInDirection(from, layout, direction);
 
-    return this.scene.grid.toStageSpace(getHexCenter(to, layout));
+    return this.scene.grid.renderer.toStageSpace(getHexCenter(to, layout));
   }
 
   private onTick = (ticker: Ticker) => {

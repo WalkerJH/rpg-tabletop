@@ -1,8 +1,6 @@
 type EventListener<T> = (payload: T) => void;
 
-/**
- * Minimal strongly-typed publish/subscribe emitter.
- */
+/** Minimal strongly-typed publish/subscribe emitter. */
 export class PubSub<Events extends Record<string, unknown>> {
   private listeners = new Map<keyof Events, Set<EventListener<never>>>();
 

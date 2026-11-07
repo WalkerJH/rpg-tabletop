@@ -1,6 +1,4 @@
 import type {
-  MovementKind,
-  Possession,
   SceneObject,
   ServerEvent,
   ServerSceneState,
@@ -8,18 +6,7 @@ import type {
 } from "@repo/sharedTypes";
 import { Point } from "pixi.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
-import { type ClientScene, sceneInternalUpdates } from "./scene.js";
-
-/**
- * Per-object authoritative state derived from server events between ticks.
- * If multiple events arrive for the same object in one frame, we collapse
- * them into the latest target so the client interpolates once.
- */
-type ObjectTarget = {
-  position?: SimplePoint;
-  movement?: MovementKind;
-  possession?: Possession;
-};
+import type { ClientScene, ObjectServerTarget } from "./types.js";
 
 export class ServerUpdateHandler {
   public constructor(private scene: ClientScene) {
@@ -30,7 +17,7 @@ export class ServerUpdateHandler {
     const events = this.scene.networking.consumeEvents();
     if (events.length === 0) return;
 
-    const objectTargets = new Map<string, ObjectTarget>();
+    const objectTargets = new Map<string, ObjectServerTarget>();
 
     for (const event of events) {
       this.handleEvent(event, objectTargets);
@@ -45,7 +32,7 @@ export class ServerUpdateHandler {
 
   private handleEvent(
     event: ServerEvent,
-    objectTargets: Map<string, ObjectTarget>,
+    objectTargets: Map<string, ObjectServerTarget>,
   ) {
     switch (event.type) {
       case "welcome": {
@@ -84,16 +71,16 @@ export class ServerUpdateHandler {
         break;
       }
       case "grid_config_changed": {
-        sceneInternalUpdates.applyGridConfig(event.gridConfig);
+        this.scene.grid.updateConfig(event.gridConfig);
         break;
       }
     }
   }
 
   private applyServerState(state: ServerSceneState) {
-    const objectTargets = new Map<string, ObjectTarget>();
+    const objectTargets = new Map<string, ObjectServerTarget>();
 
-    sceneInternalUpdates.applyGridConfig(state.gridConfig);
+    this.scene.grid.updateConfig(state.gridConfig);
 
     for (const [id, object] of this.scene.objects) {
       if (!state.objects[id]) {
@@ -149,8 +136,8 @@ export class ServerUpdateHandler {
 
   private updateObjectTarget(
     id: string,
-    objectTargets: Map<string, ObjectTarget>,
-    target: ObjectTarget,
+    objectTargets: Map<string, ObjectServerTarget>,
+    target: ObjectServerTarget,
   ) {
     const current = objectTargets.get(id);
     objectTargets.set(id, {

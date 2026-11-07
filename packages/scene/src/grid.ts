@@ -33,10 +33,9 @@ export class Grid extends Container {
 
   /**
    * Apply a new grid configuration and re-render. Returns true when the scene
-   * state changed; equal configurations are ignored so repeated events are
-   * idempotent.
+   * state changed.
    */
-  public setConfig(gridConfig: GridConfig): boolean {
+  public applyConfig(gridConfig: GridConfig): boolean {
     const nextConfig = sanitizeGridConfig(gridConfig);
     const current = this.gridConfig;
     if (
@@ -52,17 +51,12 @@ export class Grid extends Container {
     return true;
   }
 
-  /**
-   * Convert a stage-space point into this grid's local space. The grid
-   * renderer offsets hex grids so their bounding box starts at (0, 0) in the
-   * parent, and the grid never carries scale or rotation relative to the
-   * stage, so the translation is exactly the container position.
-   */
+  /** Convert a stage-space point into grid-space. */
   public toGridSpace(point: Point): Point {
     return new Point(point.x - this.position.x, point.y - this.position.y);
   }
 
-  /** Convert a grid-local point back into stage space. */
+  /** Convert a grid-space point back into stage-space. */
   public toStageSpace(point: Point): Point {
     return new Point(point.x + this.position.x, point.y + this.position.y);
   }

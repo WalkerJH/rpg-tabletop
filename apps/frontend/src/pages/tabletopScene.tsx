@@ -1,19 +1,18 @@
 import {
-  cleanUpScene,
   createSceneObject,
   getGridConfig,
   imageAssetPaths,
-  initScene,
   setGridConfig as setSceneGridConfig,
 } from "@repo/scene";
 import type { GridType } from "@repo/sharedTypes";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { ObjectPalette } from "../components/objectPalette";
 import {
   type RadioButtonOption,
   RadioButtons,
 } from "../components/radioButtons";
-import { usePaletteDrag } from "../hooks/usePaletteDrag";
 import { useSceneData } from "../hooks/useSceneData";
+import { useSceneLifecycle } from "../hooks/useSceneLifecycle";
 import styles from "./tabletopScene.module.css";
 
 const gridTypeOptions: RadioButtonOption<GridType>[] = [
@@ -31,34 +30,7 @@ const objectOptions: { label: string; imagePath: string }[] = [
 export const TabletopScene = () => {
   const sceneContainerRef = useRef<HTMLDivElement>(null);
 
-  const sceneLifecycle = useRef<Promise<void>>(Promise.resolve());
-
-  useEffect(() => {
-    const container = sceneContainerRef.current;
-    if (!container) return;
-
-    let cancelled = false;
-
-    sceneLifecycle.current = sceneLifecycle.current
-      .then(async () => {
-        if (cancelled) return;
-        await initScene(container);
-      })
-      .catch((error) => {
-        console.error("Failed to initialize the tabletop scene", error);
-      });
-
-    return () => {
-      cancelled = true;
-      sceneLifecycle.current = sceneLifecycle.current
-        .then(() => {
-          cleanUpScene();
-        })
-        .catch((error) => {
-          console.error("Failed to clean up the tabletop scene", error);
-        });
-    };
-  }, []);
+  useSceneLifecycle(sceneContainerRef);
 
   const gridConfig = useSceneData("gridConfigChanged", getGridConfig);
 
@@ -74,13 +46,6 @@ export const TabletopScene = () => {
     );
   };
 
-  const { ghostRef, startDrag, moveDrag, endDrag, cancelDrag } = usePaletteDrag(
-    {
-      isDropTarget: isOverScene,
-      onDrop: createSceneObject,
-    },
-  );
-
   return (
     <div className={styles.pageContainer}>
       <div className={styles.sidebarContainer}>
@@ -90,32 +55,17 @@ export const TabletopScene = () => {
           value={gridConfig.gridType}
           onChange={handleGridTypeChange}
         />
-        <div className={styles.objectPalette}>
-          {objectOptions.map((option) => (
-            <img
-              key={option.imagePath}
-              className={styles.objectIcon}
-              src={option.imagePath}
-              alt={option.label}
-              title={option.label}
-              // img elements are natively draggable by default; without this,
-              // the browser starts a native drag on pointer move, cancelling
-              // our pointer-driven drag.
-              draggable={false}
-              onPointerDown={(event) => startDrag(event, option.imagePath)}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={cancelDrag}
-            />
-          ))}
-        </div>
+        <ObjectPalette
+          options={objectOptions}
+          isDropTarget={isOverScene}
+          onDrop={createSceneObject}
+        />
       </div>
       <section
         ref={sceneContainerRef}
         className={styles.pixiContainer}
         aria-label="Tabletop scene"
       />
-      <img ref={ghostRef} className={styles.dragGhost} alt="" />
     </div>
   );
 };

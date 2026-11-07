@@ -25,7 +25,7 @@ import {
   type Ticker,
 } from "pixi.js";
 import { networking, sceneRendering } from "./constants.js";
-import type { ClientScene } from "./index.js";
+import type { ClientScene } from "./scene.js";
 
 export type ServerTarget = {
   position?: SimplePoint;

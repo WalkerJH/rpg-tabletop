@@ -15,7 +15,7 @@ export class ClientNetworkManager {
         const parsed = JSON.parse(String(wsEvent.data)) as ServerEvent;
         this.serverEventBuffer.push(parsed);
       } catch {
-        /* ignore malformed messages */
+        /* Ignore malformed messages. */
       }
     };
   }

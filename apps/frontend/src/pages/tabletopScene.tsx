@@ -1,9 +1,4 @@
-import {
-  createSceneObject,
-  getGridConfig,
-  imageAssetPaths,
-  setGridConfig as setSceneGridConfig,
-} from "@repo/scene";
+import { imageAssetPaths, sceneCommands, sceneSnapshots } from "@repo/scene";
 import type { GridType } from "@repo/sharedTypes";
 import { useRef } from "react";
 import { ObjectPalette } from "../components/objectPalette";
@@ -32,10 +27,13 @@ export const TabletopScene = () => {
 
   useSceneLifecycle(sceneContainerRef);
 
-  const gridConfig = useSceneData("gridConfigChanged", getGridConfig);
+  const gridConfig = useSceneData(
+    "gridConfigChanged",
+    sceneSnapshots.getGridConfig,
+  );
 
   const handleGridTypeChange = (value: GridType) => {
-    setSceneGridConfig({ ...gridConfig, gridType: value });
+    sceneCommands.setGridConfig({ ...gridConfig, gridType: value });
   };
 
   const isOverScene = (clientX: number, clientY: number) => {
@@ -58,7 +56,7 @@ export const TabletopScene = () => {
         <ObjectPalette
           options={objectOptions}
           isDropTarget={isOverScene}
-          onDrop={createSceneObject}
+          onDrop={sceneCommands.createSceneObject}
         />
       </div>
       <section

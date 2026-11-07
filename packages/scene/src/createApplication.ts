@@ -5,7 +5,7 @@ let handleContextMenu: ((e: MouseEvent) => void) | null = null;
 let cleanUp: (() => void) | null = null;
 
 /**
- * Create and set up the Pixi application using the given element
+ * Create and set up the Pixi application using the given element.
  */
 export const createApplication = async (element: HTMLElement) => {
   hostElement = element;

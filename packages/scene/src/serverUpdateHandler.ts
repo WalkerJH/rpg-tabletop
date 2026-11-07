@@ -7,9 +7,8 @@ import type {
   SimplePoint,
 } from "@repo/sharedTypes";
 import { Point } from "pixi.js";
-import { applyGridConfig } from "./applyGridConfig.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
-import type { ClientScene } from "./index.js";
+import { type ClientScene, sceneInternalUpdates } from "./scene.js";
 
 /**
  * Per-object authoritative state derived from server events between ticks.
@@ -85,7 +84,7 @@ export class ServerUpdateHandler {
         break;
       }
       case "grid_config_changed": {
-        applyGridConfig(this.scene, event.gridConfig);
+        sceneInternalUpdates.applyGridConfig(event.gridConfig);
         break;
       }
     }
@@ -94,7 +93,7 @@ export class ServerUpdateHandler {
   private applyServerState(state: ServerSceneState) {
     const objectTargets = new Map<string, ObjectTarget>();
 
-    applyGridConfig(this.scene, state.gridConfig);
+    sceneInternalUpdates.applyGridConfig(state.gridConfig);
 
     for (const [id, object] of this.scene.objects) {
       if (!state.objects[id]) {

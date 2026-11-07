@@ -1,11 +1,11 @@
 import type { GridConfig } from "@repo/sharedTypes";
 
-/** Constants related to client/server network communication */
+/** Constants related to client/server network communication. */
 export const networking = {
   objectDragUpdateInterval: 100,
 };
 
-/** Constants related to client-side scene rendering and animation */
+/** Constants related to client-side scene rendering and animation. */
 export const sceneRendering = {
   /**
    * Size of a single grid space: the edge length of square cells, and the
@@ -13,21 +13,21 @@ export const sceneRendering = {
    * grid space fit within a hex's flats.
    */
   gridSpaceSize: 100,
-  /** Default number of grid rows */
+  /** Default number of grid rows. */
   defaultGridRows: 10,
-  /** Default number of grid columns */
+  /** Default number of grid columns. */
   defaultGridCols: 10,
   /** Keyboard movement speed in pixels per second. */
   moveSpeed: 600,
   /** Upper bound for drag catch-up speed, in pixels per second. */
   dragMaxSpeed: 3000,
-  /** Growth factor while dragging an object */
+  /** Growth factor while dragging an object. */
   dragSizeAnimationAmt: 0.08,
-  /** Drag grow/shrink animation duration */
+  /** Drag grow/shrink animation duration. */
   dragSizeAnimationDur: 60,
-  /** Minimum camera zoom factor */
+  /** Minimum camera zoom factor. */
   minZoom: 0.25,
-  /** Maximum camera zoom factor */
+  /** Maximum camera zoom factor. */
   maxZoom: 4,
   /** Wheel deltaY to zoom-factor multiplier. */
   wheelZoomSpeed: 0.0015,
@@ -37,14 +37,14 @@ export const sceneRendering = {
   panSmoothness: 20,
 };
 
-/** The default grid configuration on first load */
+/** The default grid configuration on first load. */
 export const defaultGridConfig: GridConfig = {
   gridType: "square",
   numRows: 10,
   numCols: 10,
 };
 
-/** Asset paths for scene elements */
+/** Asset paths for scene elements. */
 const imageAssetsBasePath = "sceneImageAssets";
 export const imageAssetPaths = {
   person: `${imageAssetsBasePath}/person.svg`,

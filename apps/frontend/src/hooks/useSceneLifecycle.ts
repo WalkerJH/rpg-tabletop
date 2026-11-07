@@ -1,4 +1,4 @@
-import { cleanUpScene, initScene } from "@repo/scene";
+import { sceneCommands } from "@repo/scene";
 import { type RefObject, useEffect, useRef } from "react";
 
 /**
@@ -18,7 +18,7 @@ export const useSceneLifecycle = (
     sceneLifecycle.current = sceneLifecycle.current
       .then(async () => {
         if (cancelled) return;
-        await initScene(container);
+        await sceneCommands.initScene(container);
       })
       .catch((error) => {
         console.error("Failed to initialize the tabletop scene", error);
@@ -28,7 +28,7 @@ export const useSceneLifecycle = (
       cancelled = true;
       sceneLifecycle.current = sceneLifecycle.current
         .then(() => {
-          cleanUpScene();
+          sceneCommands.cleanUpScene();
         })
         .catch((error) => {
           console.error("Failed to clean up the tabletop scene", error);

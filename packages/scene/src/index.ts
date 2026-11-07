@@ -2,7 +2,7 @@ import type { GridConfig } from "@repo/sharedTypes";
 import { snapToGrid } from "@repo/utils";
 import { toSimplePoint } from "@repo/validation";
 import {
-  Application,
+  type Application,
   Assets,
   type FederatedPointerEvent,
   Point,
@@ -17,6 +17,7 @@ import {
   imageAssetPaths,
   sceneRendering,
 } from "./constants.js";
+import { createApplication } from "./createApplication.js";
 import { sceneEvents } from "./events.js";
 import { Grid } from "./grid.js";
 import { Keyboard } from "./input/keyboard.js";
@@ -49,24 +50,95 @@ export type ClientScene = {
 };
 
 let scene: ClientScene | null = null;
-let hostElement: HTMLElement | null = null;
+let cleanUpApplication: (() => void) | null = null;
 let serverUpdateHandler: ServerUpdateHandler | null = null;
-let handleContextMenu: ((e: MouseEvent) => void) | null = null;
 let handleStagePointerDown: ((event: FederatedPointerEvent) => void) | null =
   null;
 
-const createObject = (id: string, position: Point, imagePath: string) => {
+export const initScene = async (element: HTMLElement) => {
+  if (scene) {
+    throw new Error("Scene is already initialized");
+  }
+
+  const { app, cleanUp } = await createApplication(element);
+  cleanUpApplication = cleanUp;
+
+  const mouse = new Mouse(app);
+  const keyboard = new Keyboard({
+    up: ["ArrowUp", "w"],
+    left: ["ArrowLeft", "a"],
+    down: ["ArrowDown", "s"],
+    right: ["ArrowRight", "d"],
+    delete: ["Delete", "Backspace"],
+  });
+
+  const imageAssets = (await Assets.load(
+    Object.values(imageAssetPaths),
+  )) as Record<string, Texture>;
+
+  const networking = new ClientNetworkManager();
+
+  const camera = new Camera(app);
+
+  const objects = new Map<string, ClientSceneObject>();
+
+  const grid = new Grid(defaultGridConfig);
+
+  scene = {
+    app,
+    input: {
+      mouse,
+      keyboard,
+    },
+    networking,
+    camera,
+    imageAssets,
+    objects,
+    grid,
+  };
+
+  app.stage.addChild(scene.grid);
+
+  serverUpdateHandler = new ServerUpdateHandler(scene);
+
+  return scene;
+};
+
+/**
+ * Command from the UI layer: create a new scene object at the grid cell under
+ * the given browser (client) coordinates.
+ */
+export const createSceneObject = (
+  imagePath: string,
+  clientX: number,
+  clientY: number,
+) => {
   if (!scene) return;
 
+  const canvasRect = scene.app.canvas.getBoundingClientRect();
+  const stagePosition = scene.app.stage.toLocal(
+    new Point(clientX - canvasRect.left, clientY - canvasRect.top),
+  );
+
+  const snappedPosition = scene.grid.toStageSpace(
+    snapToGrid(
+      scene.grid.config.gridType,
+      scene.grid.toGridSpace(stagePosition),
+      sceneRendering.gridSpaceSize,
+    ),
+  );
+
+  const id = crypto.randomUUID();
+
   scene.app.stage.addChild(
-    new ClientSceneObject(scene, id, position, imagePath),
+    new ClientSceneObject(scene, id, snappedPosition, imagePath),
   );
 
   scene.networking.sendMessage({
     type: "create",
     id,
     object: {
-      position: toSimplePoint(position),
+      position: toSimplePoint(snappedPosition),
       imagePath,
       possession: "idle",
     },
@@ -95,91 +167,6 @@ export const setGridConfig = (gridConfig: GridConfig) => {
 export const getGridConfig = (): GridConfig =>
   scene?.grid.config ?? defaultGridConfig;
 
-/**
- * Command from the UI layer: create a new scene object at the grid cell under
- * the given browser (client) coordinates.
- */
-export const createSceneObject = (
-  imagePath: string,
-  clientX: number,
-  clientY: number,
-) => {
-  if (!scene) return;
-
-  const canvasRect = scene.app.canvas.getBoundingClientRect();
-  const stagePosition = scene.app.stage.toLocal(
-    new Point(clientX - canvasRect.left, clientY - canvasRect.top),
-  );
-
-  const snappedPosition = scene.grid.toStageSpace(
-    snapToGrid(
-      scene.grid.config.gridType,
-      scene.grid.toGridSpace(stagePosition),
-      sceneRendering.gridSpaceSize,
-    ),
-  );
-
-  createObject(crypto.randomUUID(), snappedPosition, imagePath);
-};
-
-export const initScene = async (element: HTMLElement) => {
-  if (scene) {
-    throw new Error("Scene is already initialized");
-  }
-
-  hostElement = element;
-
-  handleContextMenu = (e) => {
-    e.preventDefault();
-  };
-  element.addEventListener("contextmenu", handleContextMenu);
-
-  const app = new Application();
-  await app.init({
-    background: "black",
-    antialias: true,
-    resizeTo: element,
-  });
-  element.appendChild(app.canvas);
-  app.stage.eventMode = "static";
-
-  const mouse = new Mouse(app);
-  const keyboard = new Keyboard({
-    up: ["ArrowUp", "w"],
-    left: ["ArrowLeft", "a"],
-    down: ["ArrowDown", "s"],
-    right: ["ArrowRight", "d"],
-    delete: ["Delete", "Backspace"],
-  });
-
-  const imageAssets = (await Assets.load(
-    Object.values(imageAssetPaths),
-  )) as Record<string, Texture>;
-
-  const networking = new ClientNetworkManager();
-
-  const camera = new Camera(app);
-
-  scene = {
-    app,
-    input: {
-      mouse,
-      keyboard,
-    },
-    networking,
-    camera,
-    imageAssets,
-    objects: new Map<string, ClientSceneObject>(),
-    grid: new Grid(defaultGridConfig),
-  };
-
-  app.stage.addChild(scene.grid);
-
-  serverUpdateHandler = new ServerUpdateHandler(scene);
-
-  return scene;
-};
-
 export const cleanUpScene = () => {
   if (!scene) return;
 
@@ -195,14 +182,11 @@ export const cleanUpScene = () => {
   serverUpdateHandler?.cleanUp();
   serverUpdateHandler = null;
 
-  if (hostElement && handleContextMenu) {
-    hostElement.removeEventListener("contextmenu", handleContextMenu);
-    handleContextMenu = null;
-  }
+  cleanUpApplication?.();
+  cleanUpApplication = null;
 
   scene.app.canvas.remove();
   scene.app.destroy(true, { children: true, texture: true });
 
   scene = null;
-  hostElement = null;
 };

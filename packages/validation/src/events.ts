@@ -1,7 +1,19 @@
-import type { ClientSceneEvent, MovementKind } from "@repo/sharedTypes";
+import type {
+  ClientSceneEvent,
+  MovementKind,
+  SceneObject,
+  ServerEvent,
+  ServerSceneState,
+  User,
+} from "@repo/sharedTypes";
 import { sanitizeGridConfig } from "./grid.js";
 import { asNonEmptyString, sanitizeEnum } from "./primitives.js";
-import { sanitizeSceneObject, sanitizeSimplePoint } from "./scene.js";
+import {
+  sanitizePossession,
+  sanitizeSceneObject,
+  sanitizeServerSceneObject,
+  sanitizeSimplePoint,
+} from "./scene.js";
 
 const MOVEMENT_KINDS: readonly MovementKind[] = ["keyboard", "drag"];
 
@@ -64,6 +76,104 @@ export const sanitizeClientSceneEvent = (
     case "grid_config_change": {
       return {
         type: "grid_config_change",
+        gridConfig: sanitizeGridConfig(message.gridConfig),
+      };
+    }
+    default:
+      return null;
+  }
+};
+
+const sanitizeUser = (value: unknown): User => {
+  const raw = (value ?? {}) as Partial<User>;
+  return {
+    id: asNonEmptyString(raw.id) ?? "",
+    name: asNonEmptyString(raw.name) ?? undefined,
+  };
+};
+
+/** Sanitize a server scene state, including its server-owned objects. */
+const sanitizeServerSceneState = (value: unknown): ServerSceneState => {
+  const raw = (value ?? {}) as Partial<ServerSceneState>;
+
+  const objects: Record<string, SceneObject> = {};
+  if (typeof raw.objects === "object" && raw.objects !== null) {
+    for (const [id, object] of Object.entries(raw.objects)) {
+      const objectId = asNonEmptyString(id);
+      if (!objectId) continue;
+      objects[objectId] = sanitizeServerSceneObject(object);
+    }
+  }
+
+  const users: Record<string, User> = {};
+  if (typeof raw.users === "object" && raw.users !== null) {
+    for (const [id, user] of Object.entries(raw.users)) {
+      const userId = asNonEmptyString(id);
+      if (!userId) continue;
+      users[userId] = sanitizeUser(user);
+    }
+  }
+
+  return { objects, users, gridConfig: sanitizeGridConfig(raw.gridConfig) };
+};
+
+/**
+ * Parse a raw server message into a ServerEvent, sanitizing every field.
+ * Returns null for anything that can't be resolved to a valid event.
+ */
+export const sanitizeServerEvent = (raw: string): ServerEvent | null => {
+  const message = parseMessage(raw);
+  if (!message) return null;
+
+  switch (message.type) {
+    case "welcome": {
+      const clientId = asNonEmptyString(message.clientId);
+      if (!clientId) return null;
+      return {
+        type: "welcome",
+        clientId,
+        state: sanitizeServerSceneState(message.state),
+      };
+    }
+    case "sync": {
+      return { type: "sync", state: sanitizeServerSceneState(message.state) };
+    }
+    case "object_created": {
+      const id = asNonEmptyString(message.id);
+      if (!id) return null;
+      return {
+        type: "object_created",
+        id,
+        object: sanitizeServerSceneObject(message.object),
+      };
+    }
+    case "object_destroyed": {
+      const id = asNonEmptyString(message.id);
+      if (!id) return null;
+      return { type: "object_destroyed", id };
+    }
+    case "object_moved": {
+      const id = asNonEmptyString(message.id);
+      if (!id) return null;
+      return {
+        type: "object_moved",
+        id,
+        position: sanitizeSimplePoint(message.position),
+        movement: sanitizeEnum(message.movement, MOVEMENT_KINDS, "keyboard"),
+      };
+    }
+    case "object_possession_changed": {
+      const id = asNonEmptyString(message.id);
+      if (!id) return null;
+      return {
+        type: "object_possession_changed",
+        id,
+        possession: sanitizePossession(message.possession),
+      };
+    }
+    case "grid_config_changed": {
+      return {
+        type: "grid_config_changed",
         gridConfig: sanitizeGridConfig(message.gridConfig),
       };
     }

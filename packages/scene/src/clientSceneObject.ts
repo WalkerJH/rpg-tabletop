@@ -93,14 +93,15 @@ export class ClientSceneObject extends Container {
   }
 
   public isOwnedByMe(): boolean {
-    const myClientId = this.scene.networking.clientId;
+    const myClientId = this.scene.networking.getClientId();
     return getPossessionClientId(this.possession) === myClientId;
   }
 
   public isOwnedByOther(): boolean {
     return (
       !isIdlePossession(this.possession) &&
-      getPossessionClientId(this.possession) !== this.scene.networking.clientId
+      getPossessionClientId(this.possession) !==
+        this.scene.networking.getClientId()
     );
   }
 
@@ -109,7 +110,7 @@ export class ClientSceneObject extends Container {
 
     this.localDestination = newDestination;
     this.serverTarget = null;
-    this.scene.networking.sendMessage({
+    this.scene.networking.send({
       type: "destination_change",
       objectId: this.id,
       newDestination: toSimplePoint(newDestination),
@@ -127,7 +128,7 @@ export class ClientSceneObject extends Container {
       target.possession !== undefined &&
       !isIdlePossession(target.possession) &&
       getPossessionClientId(target.possession) !==
-        this.scene.networking.clientId;
+        this.scene.networking.getClientId();
 
     if (isOwnedByOtherNow && target.possession !== undefined) {
       this.possession = target.possession;
@@ -182,7 +183,7 @@ export class ClientSceneObject extends Container {
   }
 
   private handlePointerDown = (event: FederatedPointerEvent) => {
-    const myClientId = this.scene.networking.clientId;
+    const myClientId = this.scene.networking.getClientId();
     if (!myClientId) return;
 
     if (event.button === 0) {
@@ -194,7 +195,7 @@ export class ClientSceneObject extends Container {
       }
 
       if (this.isIdle() && !this.isClientDragging) {
-        this.scene.networking.sendMessage({
+        this.scene.networking.send({
           type: "claim",
           objectId: this.id,
         });
@@ -238,7 +239,7 @@ export class ClientSceneObject extends Container {
       this.sizeAnimationTo = this.restScale;
       this.sizeAnimationProgress = 0;
 
-      this.scene.networking.sendMessage({
+      this.scene.networking.send({
         type: "relinquish",
         objectId: this.id,
       });
@@ -252,7 +253,7 @@ export class ClientSceneObject extends Container {
    * are offset within the stage.
    */
   private snapToCell(position: Point): Point {
-    const grid = this.scene.grid.renderer;
+    const { grid } = this.scene;
     return grid.toStageSpace(
       snapToGrid(
         grid.config.gridType,
@@ -281,13 +282,10 @@ export class ClientSceneObject extends Container {
 
     // Matches the layout renderHex draws with, so steps land on hex centers.
     const layout = getHexLayout(gridType, sceneRendering.gridSpaceSize);
-    const from = pixelToHex(
-      this.scene.grid.renderer.toGridSpace(this.position),
-      layout,
-    );
+    const from = pixelToHex(this.scene.grid.toGridSpace(this.position), layout);
     const to = moveHexInDirection(from, layout, direction);
 
-    return this.scene.grid.renderer.toStageSpace(getHexCenter(to, layout));
+    return this.scene.grid.toStageSpace(getHexCenter(to, layout));
   }
 
   private onTick = (ticker: Ticker) => {
@@ -319,7 +317,7 @@ export class ClientSceneObject extends Container {
         this.dragSendAccumulator += ticker.deltaMS;
         if (this.dragSendAccumulator >= networking.objectDragUpdateInterval) {
           this.dragSendAccumulator = 0;
-          this.scene.networking.sendMessage({
+          this.scene.networking.send({
             type: "destination_change",
             objectId: this.id,
             newDestination: toSimplePoint(this.position),
@@ -347,7 +345,7 @@ export class ClientSceneObject extends Container {
     }
 
     if (this.isSelected && this.scene.input.keyboard.check("delete")) {
-      this.scene.networking.sendMessage({
+      this.scene.networking.send({
         type: "destroy",
         id: this.id,
       });

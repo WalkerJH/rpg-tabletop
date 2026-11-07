@@ -3,6 +3,14 @@ import type { GridConfig } from "@repo/sharedTypes";
 /** Constants related to client/server network communication. */
 export const networking = {
   objectDragUpdateInterval: 100,
+  /** WebSocket URL used when no server URL is provided. */
+  defaultServerUrl: "ws://localhost:8080",
+  /** Base delay for the first reconnect attempt, in milliseconds. */
+  reconnectBaseDelayMs: 500,
+  /** Upper bound for the exponential reconnect backoff, in milliseconds. */
+  reconnectMaxDelayMs: 8000,
+  /** Maximum number of outbound messages queued while disconnected. */
+  outboxLimit: 128,
 };
 
 /** Constants related to client-side scene rendering and animation. */

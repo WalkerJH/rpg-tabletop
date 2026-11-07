@@ -3,7 +3,6 @@ import { snapToGrid } from "@repo/utils";
 import { toSimplePoint } from "@repo/validation";
 import { Assets, Point, type Texture } from "pixi.js";
 import { Camera } from "./camera.js";
-import { ClientNetworkManager } from "./clientNetworkManager.js";
 import { ClientSceneObject } from "./clientSceneObject.js";
 import {
   defaultGridConfig,
@@ -15,17 +14,17 @@ import { sceneEvents } from "./events.js";
 import { Grid } from "./grid.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
-import { ServerUpdateHandler } from "./serverUpdateHandler.js";
-import type { ClientScene } from "./types.js";
+import type { ClientScene, ServerEventSource } from "./types.js";
 
 /** Owns the scene's state and implements its operations. */
-export class SceneState {
-  private scene: ClientScene | null = null;
+export class SceneManager {
+  public scene: ClientScene | null = null;
   private cleanUpApplication: (() => void) | null = null;
-  private serverUpdateHandler: ServerUpdateHandler | null = null;
+
+  public constructor(private networking: ServerEventSource) {}
 
   /** Initialize the Pixi scene. */
-  public async initScene(element: HTMLElement): Promise<ClientScene> {
+  public async init(element: HTMLElement): Promise<ClientScene> {
     if (this.scene) {
       throw new Error("Scene is already initialized");
     }
@@ -46,8 +45,6 @@ export class SceneState {
       Object.values(imageAssetPaths),
     )) as Record<string, Texture>;
 
-    const networking = new ClientNetworkManager();
-
     const camera = new Camera(app);
 
     const objects = new Map<string, ClientSceneObject>();
@@ -60,24 +57,16 @@ export class SceneState {
         mouse,
         keyboard,
       },
-      networking,
+      networking: this.networking,
       camera,
       imageAssets,
       objects,
-      grid: {
-        renderer: gridRenderer,
-        get config() {
-          return gridRenderer.config;
-        },
-        updateConfig: (gridConfig) => this.applyGridConfig(gridConfig),
-      },
+      grid: gridRenderer,
     };
 
     this.scene = scene;
 
-    app.stage.addChild(scene.grid.renderer);
-
-    this.serverUpdateHandler = new ServerUpdateHandler(scene);
+    app.stage.addChild(scene.grid);
 
     return scene;
   }
@@ -96,10 +85,10 @@ export class SceneState {
       new Point(clientX - canvasRect.left, clientY - canvasRect.top),
     );
 
-    const snappedPosition = scene.grid.renderer.toStageSpace(
+    const snappedPosition = scene.grid.toStageSpace(
       snapToGrid(
         scene.grid.config.gridType,
-        scene.grid.renderer.toGridSpace(stagePosition),
+        scene.grid.toGridSpace(stagePosition),
         sceneRendering.gridSpaceSize,
       ),
     );
@@ -110,7 +99,7 @@ export class SceneState {
       new ClientSceneObject(scene, id, snappedPosition, imagePath),
     );
 
-    scene.networking.sendMessage({
+    scene.networking.send({
       type: "create",
       id,
       object: {
@@ -123,25 +112,12 @@ export class SceneState {
     sceneEvents.emit("objectCreated", id);
   }
 
-  /**
-   * Apply a grid configuration update to the scene, emitting an event so
-   * consumers can react. Returns whether scene state changed; `false` means
-   * the scene is not initialized or the configuration was equal (no-op).
-   */
-  private applyGridConfig(gridConfig: GridConfig): boolean {
-    const scene = this.scene;
-    if (!scene?.grid.renderer.applyConfig(gridConfig)) return false;
-
-    sceneEvents.emit("gridConfigChanged", scene.grid.config);
-    return true;
-  }
-
   public setGridConfig(gridConfig: GridConfig): void {
     const scene = this.scene;
     if (!scene) return;
-    if (!this.applyGridConfig(gridConfig)) return;
+    if (!scene.grid.apply(gridConfig)) return;
 
-    scene.networking.sendMessage({
+    scene.networking.send({
       type: "grid_config_change",
       gridConfig,
     });
@@ -159,9 +135,6 @@ export class SceneState {
     scene.input.mouse.cleanUp();
     scene.input.keyboard.cleanUp();
     scene.camera.cleanUp();
-    scene.networking.cleanUp();
-    this.serverUpdateHandler?.cleanUp();
-    this.serverUpdateHandler = null;
 
     this.cleanUpApplication?.();
     this.cleanUpApplication = null;

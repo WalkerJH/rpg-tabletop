@@ -40,6 +40,32 @@ export const sanitizeSceneObject = (value: unknown): SceneObject => {
   };
 };
 
+/**
+ * Coerce untrusted possession data (e.g. received over the network) into a
+ * valid Possession. Anything that isn't idle or a possession carrying a
+ * non-empty client id falls back to idle.
+ */
+export const sanitizePossession = (value: unknown): Possession => {
+  if (value === "idle") return "idle";
+  const clientId = asNonEmptyString(
+    (value as { clientId?: unknown } | null | undefined)?.clientId,
+  );
+  return clientId ? { clientId } : "idle";
+};
+
+/**
+ * Sanitize a server-owned scene object. Unlike sanitizeSceneObject, the
+ * server's possession value is preserved rather than forced to idle.
+ */
+export const sanitizeServerSceneObject = (value: unknown): SceneObject => {
+  const raw = (value ?? {}) as Partial<SceneObject>;
+  return {
+    position: sanitizeSimplePoint(raw.position),
+    imagePath: asNonEmptyString(raw.imagePath) ?? "",
+    possession: sanitizePossession(raw.possession),
+  };
+};
+
 /** Server-side an object is either idle or owned by a specific client. */
 export const isIdlePossession = (
   possession: Possession,

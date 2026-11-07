@@ -1,6 +1,8 @@
 import type { GridConfig, GridType } from "@repo/sharedTypes";
+import { deepEqual } from "@repo/utils";
 import { sanitizeGridConfig } from "@repo/validation";
 import { Container, Graphics, Point } from "pixi.js";
+import { sceneEvents } from "./events.js";
 import { type GridRenderer, renderHex, renderSquare } from "./gridRenderers.js";
 
 const renderers: Record<GridType, GridRenderer> = {
@@ -9,45 +11,37 @@ const renderers: Record<GridType, GridRenderer> = {
   hexPointy: renderHex,
 };
 
-/**
- * The container rendering the scene grid. Owns the active grid config and
- * re-renders in place when it changes; since rendering is a pure function of
- * the config, the container never needs to be recreated.
- */
+/** Scene grid renderer. Owns the grid configuration and its single mutation path. */
 export class Grid extends Container {
   private readonly graphics = new Graphics();
-  private gridConfig: GridConfig;
+  private _config: GridConfig;
 
   public constructor(gridConfig: GridConfig) {
     super();
 
-    this.gridConfig = gridConfig;
+    this._config = sanitizeGridConfig(gridConfig);
     this.addChild(this.graphics);
-    this.render();
+    this.render(this._config);
   }
 
-  /** The active (sanitized) grid configuration. */
+  /** Current grid configuration. */
   public get config(): GridConfig {
-    return this.gridConfig;
+    return this._config;
   }
 
   /**
-   * Apply a new grid configuration and re-render. Returns true when the scene
-   * state changed.
+   * Apply a grid configuration update: sanitize, dedupe against the current
+   * config, re-render, and notify. Returns false when nothing changed.
    */
-  public applyConfig(gridConfig: GridConfig): boolean {
-    const nextConfig = sanitizeGridConfig(gridConfig);
-    const current = this.gridConfig;
-    if (
-      current.gridType === nextConfig.gridType &&
-      current.numRows === nextConfig.numRows &&
-      current.numCols === nextConfig.numCols
-    ) {
+  public apply(gridConfig: GridConfig): boolean {
+    const sanitizedConfig = sanitizeGridConfig(gridConfig);
+    if (deepEqual(sanitizedConfig, this.config)) {
       return false;
     }
 
-    this.gridConfig = nextConfig;
-    this.render();
+    this._config = sanitizedConfig;
+    this.render(sanitizedConfig);
+    sceneEvents.emit("gridConfigChanged", sanitizedConfig);
     return true;
   }
 
@@ -61,8 +55,8 @@ export class Grid extends Container {
     return new Point(point.x + this.position.x, point.y + this.position.y);
   }
 
-  private render() {
+  public render(gridConfig: GridConfig) {
     this.graphics.clear();
-    renderers[this.gridConfig.gridType](this, this.graphics, this.gridConfig);
+    renderers[gridConfig.gridType](this, this.graphics, gridConfig);
   }
 }

@@ -26,17 +26,25 @@ import { ServerUpdateHandler } from "./serverUpdateHandler.js";
 export * from "./constants.js";
 export * from "./events.js";
 
+/** Global tabletop scene interface */
 export type ClientScene = {
+  /** Pixi application */
   app: Application;
   input: {
+    /** Mouse input interface */
     mouse: Mouse;
+    /** Keyboard input interface */
     keyboard: Keyboard<"up" | "left" | "down" | "right" | "delete">;
   };
+  /** Networking manager for interacting with the server */
   networking: ClientNetworkManager;
+  /** Camera manager */
   camera: Camera;
+  /** Loaded image assets that can be rendered in the scene */
   imageAssets: Record<string, Texture>;
+  /** Objects within the scene */
   objects: Map<string, ClientSceneObject>;
-  /** The container rendering the current grid type; owns the grid config. */
+  /** Container rendering the current grid type. Also stores the grid config */
   grid: Grid;
 };
 
@@ -69,9 +77,7 @@ const createObject = (id: string, position: Point, imagePath: string) => {
 
 /**
  * Command from the UI layer: apply a new grid configuration to the scene and
- * sync it to the server. Safe to call at any point in the scene lifecycle; it
- * is a no-op before initialization, after clean-up, and when the config is
- * unchanged.
+ * sync it to the server.
  */
 export const setGridConfig = (gridConfig: GridConfig) => {
   if (!scene) return;
@@ -84,20 +90,14 @@ export const setGridConfig = (gridConfig: GridConfig) => {
 };
 
 /**
- * Snapshot for the UI layer: the scene's current grid configuration. Safe to
- * call at any point in the scene lifecycle; returns the default configuration
- * before initialization and after clean-up. Returns the same object reference
- * between changes, making it suitable as a React `useSyncExternalStore`
- * snapshot.
+ * Snapshot for the UI layer of the scene's current grid configuration.
  */
 export const getGridConfig = (): GridConfig =>
   scene?.grid.config ?? defaultGridConfig;
 
 /**
  * Command from the UI layer: create a new scene object at the grid cell under
- * the given browser (client) coordinates, e.g. from a drag-and-drop drop
- * event. Safe to call at any point in the scene lifecycle; it is a no-op
- * before initialization and after clean-up.
+ * the given browser (client) coordinates.
  */
 export const createSceneObject = (
   imagePath: string,
@@ -106,17 +106,11 @@ export const createSceneObject = (
 ) => {
   if (!scene) return;
 
-  // Convert browser coordinates into stage (world) space: translate into
-  // canvas-relative screen space, then let Pixi invert the stage transform
-  // (the camera's pan and zoom), like the federated events'
-  // `getLocalPosition(stage)` does.
   const canvasRect = scene.app.canvas.getBoundingClientRect();
   const stagePosition = scene.app.stage.toLocal(
     new Point(clientX - canvasRect.left, clientY - canvasRect.top),
   );
 
-  // Hex grids offset their bounding box to start at (0, 0) in the stage, so
-  // snapping must happen in the grid's local space, not stage space.
   const snappedPosition = scene.grid.toStageSpace(
     snapToGrid(
       scene.grid.config.gridType,

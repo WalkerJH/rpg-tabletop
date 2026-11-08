@@ -149,14 +149,7 @@ export class SelectionManager {
     for (const object of this.deps.objects.values()) {
       if (!object.isIdle() || object.isSelected) continue;
 
-      const bounds = object.getBounds();
-      const intersects =
-        bounds.x < screenRect.x + screenRect.width &&
-        bounds.x + bounds.width > screenRect.x &&
-        bounds.y < screenRect.y + screenRect.height &&
-        bounds.y + bounds.height > screenRect.y;
-
-      if (intersects) {
+      if (object.getBounds().rectangle.intersects(screenRect)) {
         object.select();
       }
     }

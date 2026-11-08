@@ -45,6 +45,12 @@ export const sceneRendering = {
   zoomSmoothness: 12,
   /** Pan easing rate; higher feels snappier. */
   panSmoothness: 20,
+  /** Drag-to-select marquee outline and fill color. */
+  selectionRectColor: 0xffffff,
+  /** Drag-to-select marquee fill opacity. */
+  selectionRectFillAlpha: 0.08,
+  /** Drag-to-select marquee outline width in screen pixels. */
+  selectionRectStrokeWidth: 2,
 };
 
 /** The default grid configuration on first load. */

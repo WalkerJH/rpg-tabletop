@@ -12,6 +12,7 @@ import type { ClientSceneObject } from "./clientSceneObject.js";
 import type { Grid } from "./grid/grid.js";
 import type { Keyboard } from "./input/keyboard.js";
 import type { Mouse } from "./input/mouse.js";
+import type { SelectionManager } from "./selection/selectionManager.js";
 
 /** Connection state of the link to the server. */
 export type ConnectionStatus = "connecting" | "open" | "closed";
@@ -53,6 +54,8 @@ export type ClientScene = {
   objects: Map<string, ClientSceneObject>;
   /** Grid domain: renderer, active config, and the single mutation path. */
   grid: Grid;
+  /** Rectangular drag-to-select and group-drag coordination. */
+  selection: SelectionManager;
 };
 
 /** Events the scene publishes that consumers can subscribe to. */

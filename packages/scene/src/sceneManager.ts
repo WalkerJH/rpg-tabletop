@@ -14,6 +14,7 @@ import { Grid } from "./grid/grid.js";
 import { sceneEvents } from "./index.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
+import { SelectionManager } from "./selection/selectionManager.js";
 import type { ClientScene, ServerEventSource } from "./types.js";
 
 /** Owns the scene's state and implements its operations. */
@@ -49,7 +50,9 @@ export class SceneManager {
 
     const objects = new Map<string, ClientSceneObject>();
 
-    const gridRenderer = new Grid(defaultGridConfig);
+    const grid = new Grid(defaultGridConfig);
+
+    const selection = new SelectionManager({ app, objects, mouse });
 
     const scene: ClientScene = {
       app,
@@ -61,7 +64,8 @@ export class SceneManager {
       camera,
       imageAssets,
       objects,
-      grid: gridRenderer,
+      grid,
+      selection,
     };
 
     this.scene = scene;
@@ -135,6 +139,7 @@ export class SceneManager {
     scene.input.mouse.cleanUp();
     scene.input.keyboard.cleanUp();
     scene.camera.cleanUp();
+    scene.selection.cleanUp();
 
     this.cleanUpApplication?.();
     this.cleanUpApplication = null;

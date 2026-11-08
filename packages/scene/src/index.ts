@@ -7,7 +7,7 @@ export {
   type SceneInitOptions,
   sceneCommands,
   sceneSnapshots,
-} from "./sceneInterface.js";
+} from "./api.js";
 export type {
   ConnectionStatus,
   SceneEvents,

@@ -108,6 +108,19 @@ export class ClientSceneObject extends Container {
   public applyClientMove(newDestination: Point) {
     if (this.isOwnedByOther() || this.localDestination) return;
 
+    // Claim idle objects when movement starts so other clients cannot move
+    // them until this movement finishes (relinquished on arrival).
+    if (this.isIdle()) {
+      const myClientId = this.scene.networking.getClientId();
+      if (!myClientId) return;
+
+      this.scene.networking.send({
+        type: "claim",
+        objectId: this.id,
+      });
+      this.possession = { clientId: myClientId };
+    }
+
     this.localDestination = newDestination;
     this.serverTarget = null;
     this.scene.networking.send({
@@ -182,70 +195,95 @@ export class ClientSceneObject extends Container {
     }
   }
 
+  public select() {
+    if (this.isSelected) return;
+    this.isSelected = true;
+    if (this.selectionIndicator) {
+      this.selectionIndicator.visible = true;
+    }
+  }
+
   private handlePointerDown = (event: FederatedPointerEvent) => {
     const myClientId = this.scene.networking.getClientId();
     if (!myClientId) return;
+    if (event.button !== 0) return;
 
-    if (event.button === 0) {
-      if (this.isIdle() && !this.isSelected) {
-        this.isSelected = true;
-        if (this.selectionIndicator) {
-          this.selectionIndicator.visible = true;
-        }
-      }
+    if (this.isIdle()) {
+      const wasSelected = this.isSelected;
+      this.select();
 
-      if (this.isIdle() && !this.isClientDragging) {
-        this.scene.networking.send({
-          type: "claim",
-          objectId: this.id,
-        });
-        this.possession = { clientId: myClientId };
-        this.localDestination = null;
-        this.serverTarget = null;
+      if (!this.isClientDragging) {
         const localPosition = event.getLocalPosition(this.scene.app.stage);
-        this.isClientDragging = true;
-        this.dragOffset = new Point(
-          localPosition.x - this.x,
-          localPosition.y - this.y,
-        );
-        this.sizeAnimationFrom = this.scale.x;
-        this.sizeAnimationTo =
-          this.restScale + sceneRendering.dragSizeAnimationAmt;
-        this.sizeAnimationProgress = 0;
+        this.startDrag(localPosition);
+
+        // An already-selected object drags its whole selection with it; a
+        // fresh click selects just this object (others deselect below).
+        if (wasSelected) {
+          this.scene.selection.startGroupDrag(this, localPosition);
+        }
       }
     }
   };
 
+  /**
+   * Claim possession locally and begin a client-driven drag toward the given
+   * stage-space cursor position.
+   */
+  public startDrag(cursorLocal: Point) {
+    const myClientId = this.scene.networking.getClientId();
+    if (!myClientId || !this.isIdle() || this.isClientDragging) return;
+
+    this.scene.networking.send({
+      type: "claim",
+      objectId: this.id,
+    });
+    this.possession = { clientId: myClientId };
+    this.localDestination = null;
+    this.serverTarget = null;
+    this.isClientDragging = true;
+    this.dragOffset = new Point(cursorLocal.x - this.x, cursorLocal.y - this.y);
+    this.sizeAnimationFrom = this.scale.x;
+    this.sizeAnimationTo = this.restScale + sceneRendering.dragSizeAnimationAmt;
+    this.sizeAnimationProgress = 0;
+  }
+
   private handleGlobalPointerDown = (event: FederatedPointerEvent) => {
+    // While a group drag is in progress, clicking a selected object must not
+    // clear the rest of the selection it is dragging along.
+    if (this.scene.selection.isGroupDragActive) return;
+
     if (
       this.isSelected &&
       event.button === 0 &&
       !this.getBounds().containsPoint(event.global.x, event.global.y)
     ) {
-      this.isSelected = false;
-      if (this.selectionIndicator) {
-        this.selectionIndicator.visible = false;
-      }
+      this.deselect();
     }
   };
 
   private handleGlobalPointerUp = (event: FederatedPointerEvent) => {
     if (this.isClientDragging && event.button === 0 && this.isOwnedByMe()) {
-      this.applyClientMove(this.snapToCell(this.position));
-      this.isClientDragging = false;
-      this.dragOffset = null;
-      this.dragSendAccumulator = 0;
-      this.sizeAnimationFrom = this.scale.x;
-      this.sizeAnimationTo = this.restScale;
-      this.sizeAnimationProgress = 0;
-
-      this.scene.networking.send({
-        type: "relinquish",
-        objectId: this.id,
-      });
-      this.possession = "idle";
+      this.endDrag();
     }
   };
+
+  /** Finish a client drag: snap, commit the final move, and relinquish. */
+  public endDrag() {
+    this.applyClientMove(this.snapToCell(this.position));
+    this.isClientDragging = false;
+    this.dragOffset = null;
+    this.dragSendAccumulator = 0;
+    this.sizeAnimationFrom = this.scale.x;
+    this.sizeAnimationTo = this.restScale;
+    this.sizeAnimationProgress = 0;
+
+    this.scene.networking.send({
+      type: "relinquish",
+      objectId: this.id,
+    });
+    this.possession = "idle";
+    this.scene.selection.endGroupDrag();
+  }
 
   /**
    * Snaps a stage-space position to the center of the nearest cell of the
@@ -289,7 +327,7 @@ export class ClientSceneObject extends Container {
   }
 
   private onTick = (ticker: Ticker) => {
-    if (this.isIdle() && this.isSelected && !this.isClientDragging) {
+    if (this.isSelected && !this.isOwnedByOther() && !this.isClientDragging) {
       if (this.scene.input.keyboard.check("left")) {
         this.applyClientMove(this.getKeyboardStep("left"));
       }
@@ -365,6 +403,10 @@ export class ClientSceneObject extends Container {
       if (this.localDestination) {
         this.localDestination = null;
         if (this.isOwnedByMe()) {
+          this.scene.networking.send({
+            type: "relinquish",
+            objectId: this.id,
+          });
           this.possession = "idle";
         }
       } else {

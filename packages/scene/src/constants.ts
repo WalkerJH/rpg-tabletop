@@ -11,6 +11,8 @@ export const networking = {
   reconnectMaxDelayMs: 8000,
   /** Maximum number of outbound messages queued while disconnected. */
   outboxLimit: 128,
+  /** Maximum number of inbound messages buffered until a listener subscribes. */
+  inboundEventBufferLimit: 128,
 };
 
 /** Constants related to client-side scene rendering and animation. */

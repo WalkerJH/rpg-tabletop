@@ -2,7 +2,7 @@ import type { GridConfig, GridType } from "@repo/sharedTypes";
 import { deepEqual } from "@repo/utils";
 import { sanitizeGridConfig } from "@repo/validation";
 import { Container, Graphics, Point } from "pixi.js";
-import { sceneEvents } from "./events.js";
+import { sceneEvents } from "../events.js";
 import { type GridRenderer, renderHex, renderSquare } from "./gridRenderers.js";
 
 const renderers: Record<GridType, GridRenderer> = {

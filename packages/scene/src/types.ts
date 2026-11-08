@@ -9,7 +9,7 @@ import type {
 import type { Application, Texture } from "pixi.js";
 import type { Camera } from "./camera.js";
 import type { ClientSceneObject } from "./clientSceneObject.js";
-import type { Grid } from "./grid.js";
+import type { Grid } from "./grid/grid.js";
 import type { Keyboard } from "./input/keyboard.js";
 import type { Mouse } from "./input/mouse.js";
 

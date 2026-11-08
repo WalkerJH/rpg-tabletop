@@ -1,13 +1,12 @@
 import type { GridConfig } from "@repo/sharedTypes";
-import { ClientNetworkManager } from "./clientNetworkManager.js";
 import { defaultGridConfig } from "./constants.js";
+import { applyServerEvent } from "./networking/applyServerEvents.js";
+import { ClientWebsocketManager } from "./networking/clientWebsocketManager.js";
 import { SceneManager } from "./sceneManager.js";
-import { SceneReconciler } from "./sceneReconciler.js";
-import { ServerUpdateHandler } from "./serverUpdateHandler.js";
 
 let sceneManager: SceneManager | null = null;
-let networkManager: ClientNetworkManager | null = null;
-let updateHandler: ServerUpdateHandler | null = null;
+let websocketManager: ClientWebsocketManager | null = null;
+let unsubscribeEvents: (() => void) | null = null;
 
 /** Options for initializing the scene. */
 export type SceneInitOptions = {
@@ -17,28 +16,21 @@ export type SceneInitOptions = {
 
 /** Commands that can be used by consumers to update the scene. */
 export const sceneCommands = {
-  /**
-   * Initialize the Pixi scene and the networked update logic.
-   */
+  /** Initialize the Pixi scene and the networked update logic. */
   initScene: async (element: HTMLElement, options: SceneInitOptions = {}) => {
-    if (sceneManager || networkManager || updateHandler) {
+    if (sceneManager || websocketManager || unsubscribeEvents) {
       throw new Error("Scene is already initialized");
     }
 
-    networkManager = new ClientNetworkManager(options.serverUrl);
-    networkManager.connect();
+    websocketManager = new ClientWebsocketManager(options.serverUrl);
+    websocketManager.connect();
 
-    sceneManager = new SceneManager(networkManager);
-
+    sceneManager = new SceneManager(websocketManager);
     const scene = await sceneManager.init(element);
 
-    const reconciler = new SceneReconciler(scene);
-    updateHandler = new ServerUpdateHandler(
-      networkManager,
-      reconciler,
-      scene.app.ticker,
+    unsubscribeEvents = websocketManager.onEvent((event) =>
+      applyServerEvent(scene, event),
     );
-    updateHandler.init();
   },
   /** Create a new object in the scene at the given client position. */
   createSceneObject: (imagePath: string, clientX: number, clientY: number) =>
@@ -48,10 +40,10 @@ export const sceneCommands = {
     sceneManager?.setGridConfig(gridConfig),
   /** Tear down the update handler, the network connection, then the scene. */
   cleanUpScene: () => {
-    updateHandler?.cleanUp();
-    updateHandler = null;
-    networkManager?.cleanUp();
-    networkManager = null;
+    unsubscribeEvents?.();
+    unsubscribeEvents = null;
+    websocketManager?.cleanUp();
+    websocketManager = null;
     sceneManager?.cleanUpScene();
     sceneManager = null;
   },
@@ -62,5 +54,5 @@ export const sceneSnapshots = {
   /** Snapshot of the scene's current grid configuration. */
   getGridConfig: () => sceneManager?.getGridConfig() ?? defaultGridConfig,
   /** Snapshot of the current server connection status. */
-  getConnectionStatus: () => networkManager?.getStatus() ?? "closed",
+  getConnectionStatus: () => websocketManager?.getStatus() ?? "closed",
 };

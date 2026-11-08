@@ -1,7 +1,7 @@
 import type { GridConfig, HexGridType } from "@repo/sharedTypes";
 import { drawHex, getHexLayout } from "@repo/utils";
 import { type Container, type Graphics, Point } from "pixi.js";
-import { sceneRendering } from "./constants.js";
+import { sceneRendering } from "../constants";
 
 /** Draws a grid of the given configuration into the graphics. */
 export type GridRenderer = (

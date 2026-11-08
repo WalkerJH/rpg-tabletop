@@ -29,15 +29,10 @@ export class ClientWebsocketManager implements ServerEventSource {
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private isCleanedUp = false;
-
   public constructor(private serverUrl: string = networking.defaultServerUrl) {}
 
   /** Open the connection and start receiving server events. */
   public connect(): void {
-    if (this.isCleanedUp) {
-      throw new Error("Failed to connect due to a cleaned up network manager");
-    }
     if (this.socket || this.reconnectTimer) return;
 
     this.setStatus("connecting");
@@ -120,7 +115,6 @@ export class ClientWebsocketManager implements ServerEventSource {
 
   /** Tear down the connection, pending reconnects, and all subscriptions. */
   public cleanUp(): void {
-    this.isCleanedUp = true;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;

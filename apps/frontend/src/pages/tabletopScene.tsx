@@ -1,3 +1,4 @@
+import { ClientWebsocketManager } from "@repo/network";
 import { imageAssetPaths, sceneCommands, sceneSnapshots } from "@repo/scene";
 import type { GridType } from "@repo/sharedTypes";
 import { useRef } from "react";
@@ -24,8 +25,9 @@ const objectOptions: { label: string; imagePath: string }[] = [
 
 export const TabletopScene = () => {
   const sceneContainerRef = useRef<HTMLDivElement>(null);
+  const websocketManagerRef = useRef(new ClientWebsocketManager());
 
-  useSceneLifecycle(sceneContainerRef);
+  useSceneLifecycle(sceneContainerRef, websocketManagerRef);
 
   const gridConfig = useSceneData(
     "gridConfigChanged",

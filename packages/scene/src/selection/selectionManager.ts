@@ -1,6 +1,5 @@
 import {
   type Application,
-  type Container,
   type FederatedPointerEvent,
   Graphics,
   Point,
@@ -157,11 +156,8 @@ export class SelectionManager {
 
   /** Whether the press target is (inside) a scene object rather than empty space. */
   private isTargetSceneObject(event: FederatedPointerEvent): boolean {
-    let target: Container | null = event.target;
-    while (target) {
-      if (target instanceof ClientSceneObject) return true;
-      target = target.parent;
-    }
-    return false;
+    return event
+      .composedPath()
+      .some((node) => node instanceof ClientSceneObject);
   }
 }

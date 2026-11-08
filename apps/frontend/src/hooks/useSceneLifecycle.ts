@@ -1,7 +1,7 @@
 import type { ClientWebsocketManager } from "@repo/network";
 import { sceneCommands } from "@repo/scene";
+import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
 import { type RefObject, useEffect, useRef } from "react";
-import { webConnection } from "../webConnection";
 
 /**
  * Mount and unmount the tabletop scene into the `containerRef` element.
@@ -10,7 +10,9 @@ import { webConnection } from "../webConnection";
  */
 export const useSceneLifecycle = (
   containerRef: RefObject<HTMLDivElement>,
-  websocketManagerRef: RefObject<ClientWebsocketManager>,
+  websocketManagerRef: RefObject<
+    ClientWebsocketManager<ServerEvent, ClientSceneEvent>
+  >,
 ): void => {
   const sceneLifecycle = useRef<Promise<void>>(Promise.resolve());
 
@@ -25,7 +27,6 @@ export const useSceneLifecycle = (
       .then(async () => {
         if (cancelled) return;
         websocketManager.connect();
-        webConnection.set(websocketManager);
         await sceneCommands.initScene(container, {
           connection: websocketManager,
         });
@@ -45,9 +46,6 @@ export const useSceneLifecycle = (
         })
         .finally(() => {
           websocketManager.cleanUp();
-          if (webConnection.get() === websocketManager) {
-            webConnection.set(null);
-          }
         });
     };
   }, [containerRef, websocketManagerRef]);

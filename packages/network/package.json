@@ -15,12 +15,10 @@
     "fix": "biome check --write ."
   },
   "dependencies": {
-    "@repo/utils": "^0.0.0",
-    "@repo/validation": "^0.0.0"
+    "@repo/utils": "^0.0.0"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "@repo/sharedTypes": "^0.0.0",
     "@repo/config": "^0.0.0"
   }
 }

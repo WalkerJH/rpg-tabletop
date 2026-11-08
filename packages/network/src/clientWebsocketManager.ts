@@ -1,12 +1,33 @@
-import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
 import { PubSub } from "@repo/utils";
-import { sanitizeServerEvent } from "@repo/validation";
-import { networking } from "./constants.js";
 import type { ConnectionStatus, ServerEventSource } from "./types.js";
 
-type WebsocketEvents = {
-  serverEvent: ServerEvent;
+type WebsocketEvents<TServerEvent> = {
+  serverEvent: TServerEvent;
   statusChange: ConnectionStatus;
+};
+
+/** Options for adapting the manager to custom event shapes. */
+export type ClientWebsocketManagerOptions<TServerEvent> = {
+  /** URL of the websocket endpoint.*/
+  serverUrl: string;
+  /** Base delay for the first reconnect attempt, in milliseconds. */
+  reconnectBaseDelayMs: number;
+  /** Upper bound for the exponential reconnect backoff, in milliseconds. */
+  reconnectMaxDelayMs: number;
+  /** Maximum number of client messages held in the outbox while disconnected. */
+  outboxLimit: number;
+  /** Maximum number of inbound messages buffered until the consumer is ready. */
+  inboundEventBufferLimit: number;
+  /**
+   * Parse a raw websocket message into a server event.
+   * Returning null drops the message.
+   */
+  parseServerEvent: (raw: string) => TServerEvent | null;
+  /**
+   * Return the client id assigned by the server from a server event, or
+   * null when the event carries none.
+   */
+  getClientIdFromEvent: (event: TServerEvent) => string | null;
 };
 
 /**
@@ -14,22 +35,44 @@ type WebsocketEvents = {
  *
  * Holds client events in the outbox if the connection is down, and
  * buffers server events until the consumer is marked ready.
+ *
+ * Event shapes are supplied by the consumer: parsing and client id
+ * extraction are injected via options, so the manager is agnostic of any
+ * concrete server event shape.
  */
-export class ClientWebsocketManager implements ServerEventSource {
+export class ClientWebsocketManager<TServerEvent, TClientEvent>
+  implements ServerEventSource<TServerEvent, TClientEvent>
+{
+  private readonly serverUrl: string;
+  private readonly reconnectBaseDelayMs: number;
+  private readonly reconnectMaxDelayMs: number;
+  private readonly outboxLimit: number;
+  private readonly inboundEventBufferLimit: number;
   private clientId: string | null = null;
   private status: ConnectionStatus = "closed";
   private socket: WebSocket | null = null;
 
-  private events = new PubSub<WebsocketEvents>();
+  private events = new PubSub<WebsocketEvents<TServerEvent>>();
 
   private isReady = false;
-  private inboundEventBuffer: ServerEvent[] = [];
-  private outbox: ClientSceneEvent[] = [];
+  private inboundEventBuffer: TServerEvent[] = [];
+  private outbox: TClientEvent[] = [];
+
+  private readonly parseServerEvent: (raw: string) => TServerEvent | null;
+  private readonly getClientIdFromEvent: (event: TServerEvent) => string | null;
 
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-  public constructor(private serverUrl: string = networking.defaultServerUrl) {}
+  public constructor(options: ClientWebsocketManagerOptions<TServerEvent>) {
+    this.parseServerEvent = options.parseServerEvent;
+    this.getClientIdFromEvent = options.getClientIdFromEvent;
+    this.serverUrl = options.serverUrl;
+    this.reconnectBaseDelayMs = options.reconnectBaseDelayMs;
+    this.reconnectMaxDelayMs = options.reconnectMaxDelayMs;
+    this.outboxLimit = options.outboxLimit;
+    this.inboundEventBufferLimit = options.inboundEventBufferLimit;
+  }
 
   /** Open the connection and start receiving server events. */
   public connect(): void {
@@ -46,10 +89,11 @@ export class ClientWebsocketManager implements ServerEventSource {
       this.flushOutbox(socket);
     };
     socket.onmessage = (wsEvent) => {
-      const event = sanitizeServerEvent(String(wsEvent.data));
+      const event = this.parseServerEvent(String(wsEvent.data));
       if (!event) return;
-      if (event.type === "welcome") {
-        this.clientId = event.clientId;
+      const clientId = this.getClientIdFromEvent(event);
+      if (clientId !== null) {
+        this.clientId = clientId;
       }
       if (!this.isReady) {
         this.bufferInboundEvent(event);
@@ -67,7 +111,7 @@ export class ClientWebsocketManager implements ServerEventSource {
   }
 
   /** Subscribe to server events; returns an unsubscribe function. */
-  public onEvent(listener: (event: ServerEvent) => void): () => void {
+  public onEvent(listener: (event: TServerEvent) => void): () => void {
     return this.events.on("serverEvent", listener);
   }
 
@@ -100,12 +144,12 @@ export class ClientWebsocketManager implements ServerEventSource {
   }
 
   /** Send an event to the server, or hold it in the outbox if the connection is down. */
-  public send(event: ClientSceneEvent): void {
+  public send(event: TClientEvent): void {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(event));
       return;
     }
-    if (this.outbox.length >= networking.outboxLimit) {
+    if (this.outbox.length >= this.outboxLimit) {
       // Prefer recent intent over stale state when the outbox overflows.
       this.outbox.shift();
       console.warn("Outbox overflow, dropping oldest message");
@@ -113,7 +157,14 @@ export class ClientWebsocketManager implements ServerEventSource {
     this.outbox.push(event);
   }
 
-  /** Tear down the connection, pending reconnects, and all subscriptions. */
+  /**
+   * Tear down the connection, pending reconnects, and transport state.
+   *
+   * Subscriptions are owned by their callers, which release them via the
+   * unsubscribe functions; they are deliberately kept intact so a manager
+   * reused across React remounts (StrictMode) keeps listeners registered
+   * between teardown and reconnect.
+   */
   public cleanUp(): void {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -127,7 +178,6 @@ export class ClientWebsocketManager implements ServerEventSource {
       this.socket.close();
       this.socket = null;
     }
-    this.events.removeAllListeners();
     this.outbox.length = 0;
     this.inboundEventBuffer.length = 0;
     this.clientId = null;
@@ -141,8 +191,8 @@ export class ClientWebsocketManager implements ServerEventSource {
     }
   }
 
-  private bufferInboundEvent(event: ServerEvent): void {
-    if (this.inboundEventBuffer.length >= networking.inboundEventBufferLimit) {
+  private bufferInboundEvent(event: TServerEvent): void {
+    if (this.inboundEventBuffer.length >= this.inboundEventBufferLimit) {
       // Prefer recent state over stale state when the buffer overflows.
       this.inboundEventBuffer.shift();
       console.warn("Inbound event buffer overflow, dropping oldest event");
@@ -162,8 +212,8 @@ export class ClientWebsocketManager implements ServerEventSource {
     if (this.reconnectTimer) return;
     this.setStatus("connecting");
     const delay = Math.min(
-      networking.reconnectBaseDelayMs * 2 ** this.reconnectAttempt,
-      networking.reconnectMaxDelayMs,
+      this.reconnectBaseDelayMs * 2 ** this.reconnectAttempt,
+      this.reconnectMaxDelayMs,
     );
     this.reconnectAttempt += 1;
     this.reconnectTimer = setTimeout(() => {

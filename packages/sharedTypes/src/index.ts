@@ -39,15 +39,6 @@ export type ServerSceneState = {
   users: Record<string, User>;
 };
 
-export type ServerEvent =
-  | WelcomeEvent
-  | SyncEvent
-  | ObjectCreatedEvent
-  | ObjectDestroyedEvent
-  | ObjectMovedEvent
-  | ObjectPossessionChangedEvent
-  | GridConfigChangedEvent;
-
 export type WelcomeEvent = {
   type: "welcome";
   clientId: string;
@@ -116,15 +107,40 @@ export type DestinationChangeEvent = {
   movement: MovementKind;
 };
 
+/** Client-to-server chat message. The server stamps the sender. */
+export type ClientChatEvent = {
+  type: "chat";
+  content: string;
+};
+
+/** Server-to-client chat message with the server-assigned sender ID. */
+export type ChatEvent = {
+  type: "chat";
+  id: string;
+  content: string;
+  senderId: string;
+};
+
+export type GridConfigChangeEvent = {
+  type: "grid_config_change";
+  gridConfig: GridConfig;
+};
+
 export type ClientSceneEvent =
   | CreateEvent
   | DestroyEvent
   | ClaimEvent
   | RelinquishEvent
   | DestinationChangeEvent
-  | GridConfigChangeEvent;
+  | GridConfigChangeEvent
+  | ClientChatEvent;
 
-export type GridConfigChangeEvent = {
-  type: "grid_config_change";
-  gridConfig: GridConfig;
-};
+export type ServerEvent =
+  | WelcomeEvent
+  | SyncEvent
+  | ObjectCreatedEvent
+  | ObjectDestroyedEvent
+  | ObjectMovedEvent
+  | ObjectPossessionChangedEvent
+  | GridConfigChangedEvent
+  | ChatEvent;

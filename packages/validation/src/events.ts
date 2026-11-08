@@ -79,6 +79,11 @@ export const sanitizeClientSceneEvent = (
         gridConfig: sanitizeGridConfig(message.gridConfig),
       };
     }
+    case "chat": {
+      const content = asNonEmptyString(message.content);
+      if (!content) return null;
+      return { type: "chat", content };
+    }
     default:
       return null;
   }
@@ -176,6 +181,13 @@ export const sanitizeServerEvent = (raw: string): ServerEvent | null => {
         type: "grid_config_changed",
         gridConfig: sanitizeGridConfig(message.gridConfig),
       };
+    }
+    case "chat": {
+      const id = asNonEmptyString(message.id);
+      const senderId = asNonEmptyString(message.senderId);
+      const content = asNonEmptyString(message.content);
+      if (!id || !senderId || !content) return null;
+      return { type: "chat", id, senderId, content };
     }
     default:
       return null;

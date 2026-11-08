@@ -175,6 +175,21 @@ export class SessionManager {
             );
             break;
           }
+          case "chat": {
+            // Chat has no client-side optimistic state, so the sender
+            // receives the echo of their own message like everyone else.
+            this.broadcast({
+              type: "chat",
+              id: crypto.randomUUID(),
+              senderId: userId,
+              content: messageData.content,
+            });
+            logger.debug(
+              { clientId: userId, content: messageData.content },
+              "Chat message received",
+            );
+            break;
+          }
         }
       });
 

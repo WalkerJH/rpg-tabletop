@@ -1,6 +1,6 @@
 /** Constants related to the client/server WebSocket connection. */
 export const networking = {
-  /** WebSocket URL used when no server URL is provided. */
+  /** WebSocket URL used to reach the game server. */
   defaultServerUrl: "ws://localhost:8080",
   /** Base delay for the first reconnect attempt, in milliseconds. */
   reconnectBaseDelayMs: 500,

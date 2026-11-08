@@ -1,4 +1,8 @@
-import type { GridConfig } from "@repo/sharedTypes";
+import type {
+  ClientSceneEvent,
+  GridConfig,
+  ServerEvent,
+} from "@repo/sharedTypes";
 import { snapToGrid } from "@repo/utils";
 import { toSimplePoint } from "@repo/validation";
 import { Assets, Point, type Texture } from "pixi.js";
@@ -22,7 +26,9 @@ export class SceneManager {
   public scene: ClientScene | null = null;
   private cleanUpApplication: (() => void) | null = null;
 
-  public constructor(private networking: ServerEventSource) {}
+  public constructor(
+    private networking: ServerEventSource<ServerEvent, ClientSceneEvent>,
+  ) {}
 
   /** Initialize the Pixi scene. */
   public async init(element: HTMLElement): Promise<ClientScene> {

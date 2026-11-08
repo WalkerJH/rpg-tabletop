@@ -1,27 +1,29 @@
 import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
+import { PubSub } from "@repo/utils";
 import { sanitizeServerEvent } from "@repo/validation";
 import { networking } from "../constants.js";
 import type { ConnectionStatus, ServerEventSource } from "../types.js";
 
-type EventListener = (event: ServerEvent) => void;
-type StatusListener = (status: ConnectionStatus) => void;
+type WebsocketEvents = {
+  serverEvent: ServerEvent;
+  statusChange: ConnectionStatus;
+};
 
 /**
  * Manages the WebSocket connection to the server.
  *
- * Queues events from this client if the connection is down, and
- * queues events from the server if the client is not ready yet.
+ * Holds client events in the outbox if the connection is down, and
+ * buffers server events if the client is not ready yet.
  */
 export class ClientWebsocketManager implements ServerEventSource {
   private clientId: string | null = null;
   private status: ConnectionStatus = "closed";
   private socket: WebSocket | null = null;
 
-  private eventListeners = new Set<EventListener>();
-  private statusListeners = new Set<StatusListener>();
+  private events = new PubSub<WebsocketEvents>();
 
-  private serverEventQueue: ServerEvent[] = [];
-  private clientEventQueue: ClientSceneEvent[] = [];
+  private inboundEventBuffer: ServerEvent[] = [];
+  private outbox: ClientSceneEvent[] = [];
 
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -53,11 +55,11 @@ export class ClientWebsocketManager implements ServerEventSource {
       if (event.type === "welcome") {
         this.clientId = event.clientId;
       }
-      if (this.eventListeners.size === 0) {
+      if (!this.events.hasListeners("serverEvent")) {
         this.bufferInboundEvent(event);
         return;
       }
-      this.dispatchEvent(event);
+      this.events.emit("serverEvent", event);
     };
     socket.onerror = () => {
       console.error("WebSocket connection error");
@@ -69,23 +71,20 @@ export class ClientWebsocketManager implements ServerEventSource {
   }
 
   /** Subscribe to server events; returns an unsubscribe function. */
-  public onEvent(listener: EventListener): () => void {
-    const wasEmpty = this.eventListeners.size === 0;
-    this.eventListeners.add(listener);
-    if (wasEmpty) {
+  public onEvent(listener: (event: ServerEvent) => void): () => void {
+    const hadNoListeners = !this.events.hasListeners("serverEvent");
+    const unsubscribe = this.events.on("serverEvent", listener);
+    if (hadNoListeners) {
       this.flushInboundBuffer();
     }
-    return () => {
-      this.eventListeners.delete(listener);
-    };
+    return unsubscribe;
   }
 
   /** Subscribe to connection status changes; returns an unsubscribe function. */
-  public onStatusChange(listener: StatusListener): () => void {
-    this.statusListeners.add(listener);
-    return () => {
-      this.statusListeners.delete(listener);
-    };
+  public onStatusChange(
+    listener: (status: ConnectionStatus) => void,
+  ): () => void {
+    return this.events.on("statusChange", listener);
   }
 
   /** The client ID assigned by the server, or null before the welcome event. */
@@ -98,18 +97,18 @@ export class ClientWebsocketManager implements ServerEventSource {
     return this.status;
   }
 
-  /** Send an event to the server, or queue it if the connection is down. */
+  /** Send an event to the server, or hold it in the outbox if the connection is down. */
   public send(event: ClientSceneEvent): void {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(event));
       return;
     }
-    if (this.clientEventQueue.length >= networking.outboxLimit) {
-      // Prefer recent intent over stale state when the queue overflows.
-      this.clientEventQueue.shift();
-      console.warn("Outbound message queue overflow, dropping oldest message");
+    if (this.outbox.length >= networking.outboxLimit) {
+      // Prefer recent intent over stale state when the outbox overflows.
+      this.outbox.shift();
+      console.warn("Outbox overflow, dropping oldest message");
     }
-    this.clientEventQueue.push(event);
+    this.outbox.push(event);
   }
 
   /** Tear down the connection, pending reconnects, and all subscriptions. */
@@ -127,44 +126,33 @@ export class ClientWebsocketManager implements ServerEventSource {
       this.socket.close();
       this.socket = null;
     }
-    this.eventListeners.clear();
-    this.statusListeners.clear();
-    this.clientEventQueue.length = 0;
-    this.serverEventQueue.length = 0;
+    this.events.removeAllListeners();
+    this.outbox.length = 0;
+    this.inboundEventBuffer.length = 0;
     this.clientId = null;
     this.status = "closed";
   }
 
   private flushOutbox(socket: WebSocket): void {
-    while (this.clientEventQueue.length > 0) {
-      socket.send(JSON.stringify(this.clientEventQueue.shift()));
+    while (this.outbox.length > 0) {
+      socket.send(JSON.stringify(this.outbox.shift()));
     }
   }
 
   private bufferInboundEvent(event: ServerEvent): void {
-    if (this.serverEventQueue.length >= networking.inboundEventBufferLimit) {
-      // Prefer recent state over stale state when the buffer overflows
-      this.serverEventQueue.shift();
+    if (this.inboundEventBuffer.length >= networking.inboundEventBufferLimit) {
+      // Prefer recent state over stale state when the buffer overflows.
+      this.inboundEventBuffer.shift();
       console.warn("Inbound event buffer overflow, dropping oldest event");
     }
-    this.serverEventQueue.push(event);
+    this.inboundEventBuffer.push(event);
   }
 
   private flushInboundBuffer(): void {
-    const buffered = this.serverEventQueue;
-    this.serverEventQueue = [];
+    const buffered = this.inboundEventBuffer;
+    this.inboundEventBuffer = [];
     for (const event of buffered) {
-      this.dispatchEvent(event);
-    }
-  }
-
-  private dispatchEvent(event: ServerEvent): void {
-    for (const listener of this.eventListeners) {
-      try {
-        listener(event);
-      } catch (error) {
-        console.error("Event listener threw an error", error);
-      }
+      this.events.emit("serverEvent", event);
     }
   }
 
@@ -185,8 +173,6 @@ export class ClientWebsocketManager implements ServerEventSource {
   private setStatus(status: ConnectionStatus): void {
     if (this.status === status) return;
     this.status = status;
-    for (const listener of this.statusListeners) {
-      listener(status);
-    }
+    this.events.emit("statusChange", status);
   }
 }

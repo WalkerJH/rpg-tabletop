@@ -26,7 +26,7 @@ export type ServerEventSource = {
   onStatusChange(listener: (status: ConnectionStatus) => void): () => void;
   /**
    * Send a client event. While the connection is not open, messages are
-   * queued and flushed once it opens.
+   * held in the outbox and flushed once it opens.
    */
   send(event: ClientSceneEvent): void;
   /** Client identifier assigned by the server, or null before the welcome. */

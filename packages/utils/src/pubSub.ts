@@ -19,7 +19,25 @@ export class PubSub<Events extends Record<string, unknown>> {
 
   public emit<K extends keyof Events>(event: K, payload: Events[K]): void {
     for (const listener of this.listeners.get(event) ?? []) {
-      (listener as EventListener<Events[K]>)(payload);
+      try {
+        (listener as EventListener<Events[K]>)(payload);
+      } catch (error) {
+        // Isolate listener failures so one bad listener cannot break dispatch.
+        console.error(
+          `Event listener for "${String(event)}" threw an error`,
+          error,
+        );
+      }
     }
+  }
+
+  /** Whether any listener is subscribed to the event. */
+  public hasListeners<K extends keyof Events>(event: K): boolean {
+    return (this.listeners.get(event)?.size ?? 0) > 0;
+  }
+
+  /** Remove every listener for every event. */
+  public removeAllListeners(): void {
+    this.listeners.clear();
   }
 }

@@ -1,5 +1,8 @@
+import { PubSub } from "@repo/utils";
+import type { SceneEvents } from "./types.js";
+
 export * from "./constants.js";
-export { sceneEvents } from "./events.js";
+export const sceneEvents = new PubSub<SceneEvents>();
 export {
   type SceneInitOptions,
   sceneCommands,

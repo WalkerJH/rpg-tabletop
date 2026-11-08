@@ -9,7 +9,7 @@ export const networking = {
   reconnectBaseDelayMs: 500,
   /** Upper bound for the exponential reconnect backoff, in milliseconds. */
   reconnectMaxDelayMs: 8000,
-  /** Maximum number of outbound messages queued while disconnected. */
+  /** Maximum number of client messages held in the outbox while disconnected. */
   outboxLimit: 128,
   /** Maximum number of inbound messages buffered until a listener subscribes. */
   inboundEventBufferLimit: 128,

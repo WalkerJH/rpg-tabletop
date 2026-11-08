@@ -10,8 +10,8 @@ import {
   sceneRendering,
 } from "./constants.js";
 import { createApplication } from "./createApplication.js";
-import { sceneEvents } from "./events.js";
 import { Grid } from "./grid/grid.js";
+import { sceneEvents } from "./index.js";
 import { Keyboard } from "./input/keyboard.js";
 import { Mouse } from "./input/mouse.js";
 import type { ClientScene, ServerEventSource } from "./types.js";

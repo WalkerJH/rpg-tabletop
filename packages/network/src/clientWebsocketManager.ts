@@ -1,8 +1,8 @@
 import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
 import { PubSub } from "@repo/utils";
 import { sanitizeServerEvent } from "@repo/validation";
-import { networking } from "../constants.js";
-import type { ConnectionStatus, ServerEventSource } from "../types.js";
+import { networking } from "./constants.js";
+import type { ConnectionStatus, ServerEventSource } from "./types.js";
 
 type WebsocketEvents = {
   serverEvent: ServerEvent;
@@ -13,7 +13,7 @@ type WebsocketEvents = {
  * Manages the WebSocket connection to the server.
  *
  * Holds client events in the outbox if the connection is down, and
- * buffers server events if the client is not ready yet.
+ * buffers server events until the consumer is marked ready.
  */
 export class ClientWebsocketManager implements ServerEventSource {
   private clientId: string | null = null;
@@ -22,6 +22,7 @@ export class ClientWebsocketManager implements ServerEventSource {
 
   private events = new PubSub<WebsocketEvents>();
 
+  private isReady = false;
   private inboundEventBuffer: ServerEvent[] = [];
   private outbox: ClientSceneEvent[] = [];
 
@@ -55,7 +56,7 @@ export class ClientWebsocketManager implements ServerEventSource {
       if (event.type === "welcome") {
         this.clientId = event.clientId;
       }
-      if (!this.events.hasListeners("serverEvent")) {
+      if (!this.isReady) {
         this.bufferInboundEvent(event);
         return;
       }
@@ -72,12 +73,7 @@ export class ClientWebsocketManager implements ServerEventSource {
 
   /** Subscribe to server events; returns an unsubscribe function. */
   public onEvent(listener: (event: ServerEvent) => void): () => void {
-    const hadNoListeners = !this.events.hasListeners("serverEvent");
-    const unsubscribe = this.events.on("serverEvent", listener);
-    if (hadNoListeners) {
-      this.flushInboundBuffer();
-    }
-    return unsubscribe;
+    return this.events.on("serverEvent", listener);
   }
 
   /** Subscribe to connection status changes; returns an unsubscribe function. */
@@ -85,6 +81,17 @@ export class ClientWebsocketManager implements ServerEventSource {
     listener: (status: ConnectionStatus) => void,
   ): () => void {
     return this.events.on("statusChange", listener);
+  }
+
+  /**
+   * Signal that consumers are ready to process server events. Events that
+   * arrived earlier are buffered and replayed once, then events are
+   * delivered as they arrive.
+   */
+  public markReady(): void {
+    if (this.isReady) return;
+    this.isReady = true;
+    this.flushInboundBuffer();
   }
 
   /** The client ID assigned by the server, or null before the welcome event. */
@@ -131,6 +138,7 @@ export class ClientWebsocketManager implements ServerEventSource {
     this.inboundEventBuffer.length = 0;
     this.clientId = null;
     this.status = "closed";
+    this.isReady = false;
   }
 
   private flushOutbox(socket: WebSocket): void {

@@ -15,6 +15,7 @@
     "fix": "biome check --write ."
   },
   "dependencies": {
+    "@repo/network": "^0.0.0",
     "@repo/utils": "^0.0.0",
     "@repo/validation": "^0.0.0",
     "pixi.js": "^8.19.0"

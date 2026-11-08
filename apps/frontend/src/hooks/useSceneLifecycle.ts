@@ -1,7 +1,15 @@
+import { ClientWebsocketManager } from "@repo/network";
 import { sceneCommands } from "@repo/scene";
 import { type RefObject, useEffect, useRef } from "react";
+import { webConnection } from "../webConnection";
 
-/** Mount and unmount the tabletop scene into the `containerRef` element. */
+/**
+ * Mount and unmount the tabletop scene into the `containerRef` element.
+ *
+ * The scene does not own its network connection: one is created here, shared
+ * via `webConnection` so non-scene consumers can hook into it, and torn down
+ * when the scene unmounts.
+ */
 export const useSceneLifecycle = (
   containerRef: RefObject<HTMLDivElement>,
 ): void => {
@@ -12,11 +20,15 @@ export const useSceneLifecycle = (
     if (!container) return;
 
     let cancelled = false;
+    let connection: ClientWebsocketManager | null = null;
 
     sceneLifecycle.current = sceneLifecycle.current
       .then(async () => {
         if (cancelled) return;
-        await sceneCommands.initScene(container);
+        connection = new ClientWebsocketManager();
+        connection.connect();
+        webConnection.set(connection);
+        await sceneCommands.initScene(container, { connection });
       })
       .catch((error) => {
         console.error("Failed to initialize the tabletop scene", error);
@@ -30,6 +42,12 @@ export const useSceneLifecycle = (
         })
         .catch((error) => {
           console.error("Failed to clean up the tabletop scene", error);
+        })
+        .finally(() => {
+          connection?.cleanUp();
+          if (webConnection.get() === connection) {
+            webConnection.set(null);
+          }
         });
     };
   }, [containerRef]);

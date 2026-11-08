@@ -1,9 +1,8 @@
+import type { ServerEventSource } from "@repo/network";
 import type {
-  ClientSceneEvent,
   GridConfig,
   MovementKind,
   Possession,
-  ServerEvent,
   SimplePoint,
 } from "@repo/sharedTypes";
 import type { Application, Texture } from "pixi.js";
@@ -14,25 +13,7 @@ import type { Keyboard } from "./input/keyboard.js";
 import type { Mouse } from "./input/mouse.js";
 import type { SelectionManager } from "./selection/selectionManager.js";
 
-/** Connection state of the link to the server. */
-export type ConnectionStatus = "connecting" | "open" | "closed";
-
-/**
- * Interface for communicating with the server
- */
-export type ServerEventSource = {
-  /** Subscribe to validated server events. Returns an unsubscribe function. */
-  onEvent(listener: (event: ServerEvent) => void): () => void;
-  /** Subscribe to connection status changes. Returns an unsubscribe function. */
-  onStatusChange(listener: (status: ConnectionStatus) => void): () => void;
-  /**
-   * Send a client event. While the connection is not open, messages are
-   * held in the outbox and flushed once it opens.
-   */
-  send(event: ClientSceneEvent): void;
-  /** Client identifier assigned by the server, or null before the welcome. */
-  getClientId(): string | null;
-};
+export type { ConnectionStatus, ServerEventSource } from "@repo/network";
 
 /** Tabletop scene interface for sharing data internally across the scene package. */
 export type ClientScene = {

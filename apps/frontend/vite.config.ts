@@ -11,6 +11,10 @@ export default defineConfig(() => ({
   root: ".",
   resolve: {
     alias: {
+      "@repo/network": path.resolve(
+        __dirname,
+        "../../packages/network/src/index.ts",
+      ),
       "@repo/scene": path.resolve(
         __dirname,
         "../../packages/scene/src/index.ts",
@@ -18,7 +22,7 @@ export default defineConfig(() => ({
     },
   },
   optimizeDeps: {
-    exclude: ["@repo/scene"],
+    exclude: ["@repo/scene", "@repo/network"],
   },
   server: {
     proxy: {

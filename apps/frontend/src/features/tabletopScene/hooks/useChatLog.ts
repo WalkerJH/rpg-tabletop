@@ -25,8 +25,8 @@ export const useChatLog = (
     return websocketManager.onEvent((event) => {
       if (event.type !== "chat") return;
       setChatLog((previous) => [
-        { id: event.id, senderId: event.senderId, content: event.content },
         ...previous,
+        { id: event.id, senderId: event.senderId, content: event.content },
       ]);
     });
   }, [websocketManagerRef]);

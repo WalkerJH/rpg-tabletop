@@ -1,4 +1,4 @@
-import { usePaletteDrag } from "../hooks/usePaletteDrag";
+import { usePaletteDrag } from "../features/tabletopScene/hooks/usePaletteDrag";
 import { WebUtils } from "../webUtils";
 import styles from "./objectPalette.module.css";
 

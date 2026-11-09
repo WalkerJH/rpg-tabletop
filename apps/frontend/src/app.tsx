@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { TabletopScene } from "./pages/tabletopScene";
+import { TabletopScene } from "./features/tabletopScene/tabletopScene";
 
 const App = () => (
   <BrowserRouter>

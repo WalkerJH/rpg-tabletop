@@ -7,17 +7,18 @@ import type {
 } from "@repo/sharedTypes";
 import { sanitizeServerEvent } from "@repo/validation";
 import { useRef, useState } from "react";
-import { Button } from "../components/button";
-import { ObjectPalette } from "../components/objectPalette";
+import { Button } from "../../designSystem/button";
+import { ObjectPalette } from "../../designSystem/objectPalette";
 import {
   type RadioButtonOption,
   RadioButtons,
-} from "../components/radioButtons";
-import { TextInput } from "../components/textInput";
-import { useChatLog } from "../hooks/useChatLog";
-import { useSceneData } from "../hooks/useSceneData";
-import { useSceneLifecycle } from "../hooks/useSceneLifecycle";
-import { networking } from "../networking";
+} from "../../designSystem/radioButtons";
+import { TextInput } from "../../designSystem/textInput";
+import { networking } from "../../networking";
+import { useChatLog } from "./hooks/useChatLog";
+import { useClientId } from "./hooks/useClientId";
+import { useSceneData } from "./hooks/useSceneData";
+import { useSceneLifecycle } from "./hooks/useSceneLifecycle";
 import styles from "./tabletopScene.module.css";
 
 const gridTypeOptions: RadioButtonOption<GridType>[] = [
@@ -70,6 +71,7 @@ export const TabletopScene = () => {
 
   const [chatContent, setChat] = useState("");
   const chatLog = useChatLog(websocketManagerRef);
+  const clientId = useClientId(websocketManagerRef);
 
   const sendChatMessage = () => {
     setChat("");
@@ -93,6 +95,33 @@ export const TabletopScene = () => {
           isDropTarget={isOverScene}
           onDrop={sceneCommands.createSceneObject}
         />
+        <ul
+          style={{
+            border: "1px solid white",
+            background: "black",
+            height: "20rem",
+            listStyleType: "none",
+            overflowY: "auto",
+            padding: "0",
+          }}
+        >
+          {chatLog.map((message) => (
+            <li
+              key={message.id}
+              style={
+                message.senderId !== clientId
+                  ? { textAlign: "right" }
+                  : undefined
+              }
+            >
+              {message.senderId !== clientId && (
+                <div style={{ opacity: 0.5 }}>{message.senderId}</div>
+              )}
+
+              <div>{message.content}</div>
+            </li>
+          ))}
+        </ul>
         <div style={{ display: "flex", gap: "1rem" }}>
           <TextInput
             value={chatContent}
@@ -105,14 +134,6 @@ export const TabletopScene = () => {
           />
           <Button onClick={sendChatMessage}>Send</Button>
         </div>
-        <ul>
-          {chatLog.map((message) => (
-            <li key={message.id}>
-              <div>{message.senderId}</div>
-              <div>{message.content}</div>
-            </li>
-          ))}
-        </ul>
       </div>
       <section
         ref={sceneContainerRef}

@@ -27,8 +27,11 @@ export default defineConfig(() => ({
   server: {
     proxy: {
       "/ws": {
-        target: "http://localhost:3000",
+        target: "http://localhost:8080",
         ws: true,
+      },
+      "/sessions": {
+        target: "http://localhost:8080",
       },
     },
   },

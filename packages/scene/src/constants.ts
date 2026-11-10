@@ -51,7 +51,7 @@ export const defaultGridConfig: GridConfig = {
 };
 
 /** Asset paths for scene elements. */
-const imageAssetsBasePath = "sceneImageAssets";
+const imageAssetsBasePath = "/sceneImageAssets";
 export const imageAssetPaths = {
   person: `${imageAssetsBasePath}/person.svg`,
   circle: `${imageAssetsBasePath}/circle.svg`,

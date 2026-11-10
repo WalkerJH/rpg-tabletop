@@ -9,7 +9,6 @@
   user-select: none;
   border: 1px solid var(--border-2);
   background: var(--surface-2);
-  width: min-content;
 }
 
 .button:focus-visible {

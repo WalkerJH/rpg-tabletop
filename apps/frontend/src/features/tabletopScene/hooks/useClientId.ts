@@ -13,8 +13,8 @@ export const useClientId = (
     ClientWebsocketManager<ServerEvent, ClientSceneEvent>
   >,
 ): string | null => {
-  const [clientId, setClientId] = useState<string | null>(() =>
-    websocketManagerRef.current?.getClientId() ?? null,
+  const [clientId, setClientId] = useState<string | null>(
+    () => websocketManagerRef.current?.getClientId() ?? null,
   );
 
   useEffect(() => {

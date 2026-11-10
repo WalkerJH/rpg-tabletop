@@ -1,3 +1,5 @@
+import type { IncomingMessage } from "node:http";
+import type { Duplex } from "node:stream";
 import { defaultGridConfig } from "@repo/scene";
 import type { ServerEvent, ServerSceneState } from "@repo/sharedTypes";
 import {
@@ -6,11 +8,9 @@ import {
   sanitizeClientSceneEvent,
 } from "@repo/validation";
 import { WebSocket, WebSocketServer } from "ws";
-import { createHttpServer } from "./createHttpServer.js";
 import { logger } from "./logger.js";
 
 export class SessionManager {
-  private httpServer: ReturnType<typeof createHttpServer>;
   private webSocketServer: WebSocketServer;
 
   private sceneState: ServerSceneState = {
@@ -36,17 +36,21 @@ export class SessionManager {
     }
   }
 
-  public constructor() {
-    this.httpServer = createHttpServer();
+  /** Completes a websocket upgrade for this session and starts handling the socket. */
+  public handleUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
+    this.webSocketServer.handleUpgrade(request, socket, head, (ws) => {
+      this.webSocketServer.emit("connection", ws, request);
+    });
+  }
 
-    this.webSocketServer = new WebSocketServer({ server: this.httpServer });
+  public constructor() {
+    this.webSocketServer = new WebSocketServer({ noServer: true });
 
     this.webSocketServer.on("connection", (ws) => {
       const userId = crypto.randomUUID();
       this.sceneState.users[userId] = { id: userId };
       logger.info({ clientId: userId }, "Client connected");
 
-      // Give the new client the current scene so it is in sync immediately.
       this.sendTo(ws, {
         type: "welcome",
         clientId: userId,
@@ -176,8 +180,6 @@ export class SessionManager {
             break;
           }
           case "chat": {
-            // Chat has no client-side optimistic state, so the sender
-            // receives the echo of their own message like everyone else.
             this.broadcast({
               type: "chat",
               id: crypto.randomUUID(),

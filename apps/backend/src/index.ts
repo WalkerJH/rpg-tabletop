@@ -1,6 +1,6 @@
+import { createHttpServer } from "./createHttpServer.js";
 import { logger } from "./logger.js";
-import { SessionManager } from "./sessionManager.js";
 
-new SessionManager();
+createHttpServer();
 
 logger.info("Backend service running");

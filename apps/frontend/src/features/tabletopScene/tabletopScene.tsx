@@ -7,6 +7,7 @@ import type {
 } from "@repo/sharedTypes";
 import { sanitizeServerEvent } from "@repo/validation";
 import { useRef, useState } from "react";
+import { useParams } from "react-router-dom";
 import { Button } from "../../designSystem/button";
 import { ObjectPalette } from "../../designSystem/objectPalette";
 import {
@@ -14,7 +15,7 @@ import {
   RadioButtons,
 } from "../../designSystem/radioButtons";
 import { TextInput } from "../../designSystem/textInput";
-import { networking } from "../../networking";
+import { getSessionServerUrl, networking } from "../../networking";
 import { useChatLog } from "./hooks/useChatLog";
 import { useClientId } from "./hooks/useClientId";
 import { useSceneData } from "./hooks/useSceneData";
@@ -37,10 +38,13 @@ const getClientIdFromEvent = (event: ServerEvent): string | null =>
   event.type === "welcome" ? event.clientId : null;
 
 export const TabletopScene = () => {
+  // The route is /scene/:id, so the session ID is always present here;
+  // the empty fallback only exists to satisfy the types.
+  const { id: sessionId = "" } = useParams();
   const sceneContainerRef = useRef<HTMLDivElement>(null);
   const websocketManagerRef = useRef(
     new ClientWebsocketManager<ServerEvent, ClientSceneEvent>({
-      serverUrl: networking.defaultServerUrl,
+      serverUrl: getSessionServerUrl(sessionId),
       reconnectBaseDelayMs: networking.reconnectBaseDelayMs,
       reconnectMaxDelayMs: networking.reconnectMaxDelayMs,
       outboxLimit: networking.outboxLimit,

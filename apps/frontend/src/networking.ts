@@ -11,3 +11,7 @@ export const networking = {
   /** Maximum number of inbound messages buffered until the consumer is ready. */
   inboundEventBufferLimit: 128,
 };
+
+/** Builds the WebSocket URL for joining a specific session by its ID. */
+export const getSessionServerUrl = (sessionId: string) =>
+  `${networking.defaultServerUrl}/ws/${sessionId}`;

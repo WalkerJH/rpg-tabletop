@@ -34,8 +34,6 @@ app.get("/sessions/create", (c) => {
 
 app.notFound((c) => c.text("Not found", 404));
 
-// Websocket upgrades are routed to the session named in the URL, so clients
-// only ever join (and receive traffic for) the session they connected to.
 const websocketSessionPattern = /^\/ws\/([A-Za-z0-9-]+)$/;
 
 const handleUpgrade = (

@@ -34,11 +34,8 @@ export type ClientWebsocketManagerOptions<TServerEvent> = {
  * Manages the WebSocket connection to the server.
  *
  * Holds client events in the outbox if the connection is down, and
- * buffers server events until the consumer is marked ready.
+ * buffers server events until the consumer is ready.
  *
- * Event shapes are supplied by the consumer: parsing and client id
- * extraction are injected via options, so the manager is agnostic of any
- * concrete server event shape.
  */
 export class ClientWebsocketManager<TServerEvent, TClientEvent>
   implements ServerEventSource<TServerEvent, TClientEvent>

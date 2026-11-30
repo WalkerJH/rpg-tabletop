@@ -3,9 +3,6 @@ export type ConnectionStatus = "connecting" | "open" | "closed";
 
 /**
  * Interface for communicating with the server.
- *
- * Defaults to the shared scene event shapes; parameterize it to reuse the
- * interface with custom event shapes.
  */
 export type ServerEventSource<TServerEvent, TClientEvent> = {
   /** Subscribe to validated server events. Returns an unsubscribe function. */

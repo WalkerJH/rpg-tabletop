@@ -158,9 +158,7 @@ export class ClientWebsocketManager<TServerEvent, TClientEvent>
    * Tear down the connection, pending reconnects, and transport state.
    *
    * Subscriptions are owned by their callers, which release them via the
-   * unsubscribe functions; they are deliberately kept intact so a manager
-   * reused across React remounts (StrictMode) keeps listeners registered
-   * between teardown and reconnect.
+   * unsubscribe functions.
    */
   public cleanUp(): void {
     if (this.reconnectTimer) {

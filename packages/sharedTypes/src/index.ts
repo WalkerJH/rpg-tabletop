@@ -18,13 +18,8 @@ export type SimplePoint = {
   y: number;
 };
 
-/** Server-side an object is either idle or owned by a specific client. */
 export type Possession = "idle" | { clientId: string };
 
-/**
- * Why an object's position changed. Determines how remote clients animate
- * toward it: keyboard moves use a fixed speed, drags use a catch-up speed.
- */
 export type MovementKind = "keyboard" | "drag";
 
 export type SceneObject = {
@@ -107,13 +102,11 @@ export type DestinationChangeEvent = {
   movement: MovementKind;
 };
 
-/** Client-to-server chat message. The server stamps the sender. */
 export type ClientChatEvent = {
   type: "chat";
   content: string;
 };
 
-/** Server-to-client chat message with the server-assigned sender ID. */
 export type ChatEvent = {
   type: "chat";
   id: string;

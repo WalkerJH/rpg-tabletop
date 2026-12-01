@@ -35,7 +35,8 @@ export class ClientSceneObject extends Container {
 
   /** Where this client wants the object to go. */
   private localDestination: Point | null = null;
-  /** Server-reported position and the speed used to ease toward it. */
+
+  /** Where the server wants the object to go, and at what speed */
   private serverTarget: { position: Point; speed: number } | null = null;
 
   private isClientDragging = false;

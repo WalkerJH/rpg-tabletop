@@ -34,68 +34,68 @@ export type ServerSceneState = {
   users: Record<string, User>;
 };
 
-export type WelcomeEvent = {
+export type ServerWelcomeEvent = {
   type: "welcome";
   clientId: string;
   state: ServerSceneState;
 };
 
-export type SyncEvent = {
+export type ServerSyncEvent = {
   type: "sync";
   state: ServerSceneState;
 };
 
-export type ObjectCreatedEvent = {
+export type ServerObjCreateEvent = {
   type: "object_created";
   id: string;
   object: SceneObject;
 };
 
-export type ObjectDestroyedEvent = {
+export type ServerObjDestroyEvent = {
   type: "object_destroyed";
   id: string;
 };
 
-export type ObjectMovedEvent = {
+export type ServerObjMoveEvent = {
   type: "object_moved";
   id: string;
   position: SimplePoint;
   movement: MovementKind;
 };
 
-export type ObjectPossessionChangedEvent = {
+export type ServerObjPossessionChangeEvent = {
   type: "object_possession_changed";
   id: string;
   possession: Possession;
 };
 
-export type GridConfigChangedEvent = {
+export type ServerGridConfigChangeEvent = {
   type: "grid_config_changed";
   gridConfig: GridConfig;
 };
 
-export type CreateEvent = {
+export type ClientObjCreateEvent = {
   type: "create";
   id: string;
   object: SceneObject;
 };
 
-export type DestroyEvent = {
+export type ClientObjDestroyEvent = {
   type: "destroy";
   id: string;
 };
 
-export type ClaimEvent = {
+export type ClientObjClaimEvent = {
   type: "claim";
   objectId: string;
 };
 
-export type RelinquishEvent = {
+export type ClientObjRelinquishEvent = {
   type: "relinquish";
   objectId: string;
 };
 
-export type DestinationChangeEvent = {
+export type ClientObjDestinationChangeEvent = {
   type: "destination_change";
   objectId: string;
   newDestination: SimplePoint;
@@ -107,33 +107,35 @@ export type ClientChatEvent = {
   content: string;
 };
 
-export type ChatEvent = {
+export type ServerChatEvent = {
   type: "chat";
   id: string;
   content: string;
   senderId: string;
 };
 
-export type GridConfigChangeEvent = {
+export type ClientGridConfigChangeEvent = {
   type: "grid_config_change";
   gridConfig: GridConfig;
 };
 
+/** Multiplayer scene events sent by a client. */
 export type ClientSceneEvent =
-  | CreateEvent
-  | DestroyEvent
-  | ClaimEvent
-  | RelinquishEvent
-  | DestinationChangeEvent
-  | GridConfigChangeEvent
+  | ClientObjCreateEvent
+  | ClientObjDestroyEvent
+  | ClientObjClaimEvent
+  | ClientObjRelinquishEvent
+  | ClientObjDestinationChangeEvent
+  | ClientGridConfigChangeEvent
   | ClientChatEvent;
 
-export type ServerEvent =
-  | WelcomeEvent
-  | SyncEvent
-  | ObjectCreatedEvent
-  | ObjectDestroyedEvent
-  | ObjectMovedEvent
-  | ObjectPossessionChangedEvent
-  | GridConfigChangedEvent
-  | ChatEvent;
+/** Multiplayer scene events sent by the server. */
+export type ServerSceneEvent =
+  | ServerWelcomeEvent
+  | ServerSyncEvent
+  | ServerObjCreateEvent
+  | ServerObjDestroyEvent
+  | ServerObjMoveEvent
+  | ServerObjPossessionChangeEvent
+  | ServerGridConfigChangeEvent
+  | ServerChatEvent;

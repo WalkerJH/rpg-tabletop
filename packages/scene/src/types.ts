@@ -2,10 +2,7 @@ import type { ServerEventSource } from "@repo/network";
 import type {
   ClientSceneEvent,
   GridConfig,
-  MovementKind,
-  Possession,
-  ServerEvent,
-  SimplePoint,
+  ServerSceneEvent,
 } from "@repo/sharedTypes";
 import type { Application, Texture } from "pixi.js";
 import type { Camera } from "./camera.js";
@@ -28,7 +25,7 @@ export type ClientScene = {
     keyboard: Keyboard<"up" | "left" | "down" | "right" | "delete">;
   };
   /** Networking source for interacting with the server. */
-  networking: ServerEventSource<ServerEvent, ClientSceneEvent>;
+  networking: ServerEventSource<ServerSceneEvent, ClientSceneEvent>;
   /** Camera manager. */
   camera: Camera;
   /** Loaded image assets that can be rendered in the scene. */
@@ -45,11 +42,4 @@ export type ClientScene = {
 export type SceneEvents = {
   gridConfigChanged: GridConfig;
   objectCreated: string;
-};
-
-/** Object state update from the server. */
-export type ObjectServerTarget = {
-  position?: SimplePoint;
-  movement?: MovementKind;
-  possession?: Possession;
 };

@@ -22,7 +22,7 @@ export type ClientWebsocketManagerOptions<TServerEvent> = {
    * Parse a raw websocket message into a server event.
    * Returning null drops the message.
    */
-  parseServerEvent: (raw: string) => TServerEvent | null;
+  parseServerSceneEvent: (raw: string) => TServerEvent | null;
   /**
    * Return the client id assigned by the server from a server event, or
    * null when the event carries none.
@@ -55,14 +55,14 @@ export class ClientWebsocketManager<TServerEvent, TClientEvent>
   private inboundEventBuffer: TServerEvent[] = [];
   private outbox: TClientEvent[] = [];
 
-  private readonly parseServerEvent: (raw: string) => TServerEvent | null;
+  private readonly parseServerSceneEvent: (raw: string) => TServerEvent | null;
   private readonly getClientIdFromEvent: (event: TServerEvent) => string | null;
 
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   public constructor(options: ClientWebsocketManagerOptions<TServerEvent>) {
-    this.parseServerEvent = options.parseServerEvent;
+    this.parseServerSceneEvent = options.parseServerSceneEvent;
     this.getClientIdFromEvent = options.getClientIdFromEvent;
     this.serverUrl = options.serverUrl;
     this.reconnectBaseDelayMs = options.reconnectBaseDelayMs;
@@ -86,7 +86,7 @@ export class ClientWebsocketManager<TServerEvent, TClientEvent>
       this.flushOutbox(socket);
     };
     socket.onmessage = (wsEvent) => {
-      const event = this.parseServerEvent(String(wsEvent.data));
+      const event = this.parseServerSceneEvent(String(wsEvent.data));
       if (!event) return;
       const clientId = this.getClientIdFromEvent(event);
       if (clientId !== null) {

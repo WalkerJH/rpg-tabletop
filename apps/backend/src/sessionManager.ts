@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { defaultGridConfig } from "@repo/scene";
-import type { ServerEvent, ServerSceneState } from "@repo/sharedTypes";
+import type { ServerSceneEvent, ServerSceneState } from "@repo/sharedTypes";
 import {
   getPossessionClientId,
   isIdlePossession,
@@ -19,7 +19,7 @@ export class SessionManager {
     gridConfig: defaultGridConfig,
   };
 
-  private broadcast(event: ServerEvent, sender?: WebSocket) {
+  private broadcast(event: ServerSceneEvent, sender?: WebSocket) {
     const message = JSON.stringify(event);
 
     for (const client of this.webSocketServer.clients) {
@@ -30,7 +30,7 @@ export class SessionManager {
     }
   }
 
-  private sendTo(client: WebSocket, event: ServerEvent) {
+  private sendTo(client: WebSocket, event: ServerSceneEvent) {
     if (client.readyState === WebSocket.OPEN) {
       client.send(JSON.stringify(event));
     }

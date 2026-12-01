@@ -1,7 +1,7 @@
 import type {
   ClientSceneEvent,
   GridConfig,
-  ServerEvent,
+  ServerSceneEvent,
 } from "@repo/sharedTypes";
 import { snapToGrid } from "@repo/utils";
 import { toSimplePoint } from "@repo/validation";
@@ -27,7 +27,7 @@ export class SceneManager {
   private cleanUpApplication: (() => void) | null = null;
 
   public constructor(
-    private networking: ServerEventSource<ServerEvent, ClientSceneEvent>,
+    private networking: ServerEventSource<ServerSceneEvent, ClientSceneEvent>,
   ) {}
 
   /** Initialize the Pixi scene. */

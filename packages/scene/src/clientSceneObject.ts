@@ -1,9 +1,14 @@
-import type { MovementKind, Possession } from "@repo/sharedTypes";
+import type {
+  KeyboardMovementDirection,
+  MovementKind,
+  Possession,
+  ServerObjectUpdate,
+  SimplePoint,
+} from "@repo/sharedTypes";
 import {
   getDistance,
   getHexCenter,
   getHexLayout,
-  type HexMoveDirection,
   lerp,
   moveHexInDirection,
   moveTowardsPoint,
@@ -25,7 +30,7 @@ import {
   type Ticker,
 } from "pixi.js";
 import { networking, sceneRendering } from "./constants.js";
-import type { ClientScene, ObjectServerTarget } from "./types.js";
+import type { ClientScene } from "./types.js";
 
 export class ClientSceneObject extends Container {
   public possession: Possession = "idle";
@@ -109,8 +114,6 @@ export class ClientSceneObject extends Container {
   public applyClientMove(newDestination: Point) {
     if (this.isOwnedByOther() || this.localDestination) return;
 
-    // Claim idle objects when movement starts so other clients cannot move
-    // them until this movement finishes (relinquished on arrival).
     if (this.isIdle()) {
       const myClientId = this.scene.networking.getClientId();
       if (!myClientId) return;
@@ -132,51 +135,53 @@ export class ClientSceneObject extends Container {
     });
   }
 
-  /**
-   * Apply the latest authoritative state for this object. The position is
-   * treated as a target to interpolate toward, not an instantaneous move,
-   * unless the object is owned locally or currently being dragged.
-   */
-  public applyServerTarget(target: ObjectServerTarget) {
-    const isOwnedByOtherNow =
-      target.possession !== undefined &&
-      !isIdlePossession(target.possession) &&
-      getPossessionClientId(target.possession) !==
-        this.scene.networking.getClientId();
+  private applyServerPossessionChange(possession: Possession) {
+    if (!this.isOwnedByMe() || this.isClientDragging) return;
 
-    if (isOwnedByOtherNow && target.possession !== undefined) {
-      this.possession = target.possession;
+    this.possession = possession;
+
+    const possessionLost =
+      getPossessionClientId(possession) !== this.scene.networking.getClientId();
+
+    if (possessionLost) {
       this.deselect();
       this.localDestination = null;
       this.serverTarget = null;
-    } else if (
-      target.possession !== undefined &&
-      !this.isOwnedByMe() &&
-      !this.isClientDragging
-    ) {
-      this.possession = target.possession;
     }
+  }
 
-    if (target.position === undefined) {
-      // Pure possession update: don't disturb any in-flight movement target.
-      return;
-    }
-
+  private applyServerPositionUpdate(
+    position: SimplePoint,
+    movement: MovementKind,
+  ): void {
     if (this.isOwnedByMe() || this.isClientDragging) return;
 
     if (this.localDestination) return;
 
-    const targetPoint = new Point(target.position.x, target.position.y);
+    const targetPoint = new Point(position.x, position.y);
+
     if (targetPoint.equals(this.position)) {
       this.serverTarget = null;
       return;
     }
+
     if (this.serverTarget?.position.equals(targetPoint)) return;
 
     this.serverTarget = {
       position: targetPoint,
-      speed: this.getMovementSpeed(targetPoint, target.movement ?? "keyboard"),
+      speed: this.getMovementSpeed(targetPoint, movement),
     };
+  }
+
+  /** Apply the latest state from the server to this object. */
+  public applyServerUpdate(update: ServerObjectUpdate) {
+    if (update.possession) {
+      this.applyServerPossessionChange(update.possession);
+    }
+
+    if (update.position && update.movement) {
+      this.applyServerPositionUpdate(update.position, update.movement);
+    }
   }
 
   private getMovementSpeed(target: Point, movement: MovementKind) {
@@ -189,18 +194,20 @@ export class ClientSceneObject extends Container {
     );
   }
 
-  public deselect() {
-    this.isSelected = false;
-    if (this.selectionIndicator) {
-      this.selectionIndicator.visible = false;
-    }
-  }
-
+  /** Select and highlight the object. */
   public select() {
     if (this.isSelected) return;
     this.isSelected = true;
     if (this.selectionIndicator) {
       this.selectionIndicator.visible = true;
+    }
+  }
+
+  /** Deselect the object and remove its highlight. */
+  public deselect() {
+    this.isSelected = false;
+    if (this.selectionIndicator) {
+      this.selectionIndicator.visible = false;
     }
   }
 
@@ -217,8 +224,6 @@ export class ClientSceneObject extends Container {
         const localPosition = event.getLocalPosition(this.scene.app.stage);
         this.startDrag(localPosition);
 
-        // An already-selected object drags its whole selection with it; a
-        // fresh click selects just this object (others deselect below).
         if (wasSelected) {
           this.scene.selection.startGroupDrag(this, localPosition);
         }
@@ -226,10 +231,7 @@ export class ClientSceneObject extends Container {
     }
   };
 
-  /**
-   * Claim possession locally and begin a client-driven drag toward the given
-   * stage-space cursor position.
-   */
+  /** Claim possession of the object and start dragging. */
   public startDrag(cursorLocal: Point) {
     const myClientId = this.scene.networking.getClientId();
     if (!myClientId || !this.isIdle() || this.isClientDragging) return;
@@ -249,8 +251,6 @@ export class ClientSceneObject extends Container {
   }
 
   private handleGlobalPointerDown = (event: FederatedPointerEvent) => {
-    // While a group drag is in progress, clicking a selected object must not
-    // clear the rest of the selection it is dragging along.
     if (this.scene.selection.isGroupDragActive) return;
 
     if (
@@ -286,11 +286,6 @@ export class ClientSceneObject extends Container {
     this.scene.selection.endGroupDrag();
   }
 
-  /**
-   * Snaps a stage-space position to the center of the nearest cell of the
-   * active grid, translating through grid-local space first since hex grids
-   * are offset within the stage.
-   */
   private snapToCell(position: Point): Point {
     const { grid } = this.scene;
     return grid.toStageSpace(
@@ -302,12 +297,7 @@ export class ClientSceneObject extends Container {
     );
   }
 
-  /**
-   * Returns the destination for one keyboard-driven cell step in the given
-   * screen-space direction. Square grids step one cell edge; hex grids move
-   * to the adjacent hex and land on its center.
-   */
-  private getKeyboardStep(direction: HexMoveDirection): Point {
+  private getKeyboardStep(direction: KeyboardMovementDirection): Point {
     const { gridType } = this.scene.grid.config;
 
     if (gridType === "square") {
@@ -319,7 +309,6 @@ export class ClientSceneObject extends Container {
       );
     }
 
-    // Matches the layout renderHex draws with, so steps land on hex centers.
     const layout = getHexLayout(gridType, sceneRendering.gridSpaceSize);
     const from = pixelToHex(this.scene.grid.toGridSpace(this.position), layout);
     const to = moveHexInDirection(from, layout, direction);
@@ -419,6 +408,7 @@ export class ClientSceneObject extends Container {
     this.position = moveTowardsPoint(this.position, target.position, step);
   }
 
+  /** Clean up and destroy the object. */
   public override destroy(options?: DestroyOptions): void {
     this.scene?.app?.stage?.off("pointerdown", this.handleGlobalPointerDown);
     this.scene?.app?.stage?.off("pointerup", this.handleGlobalPointerUp);

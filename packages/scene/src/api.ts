@@ -2,14 +2,15 @@ import type { ServerEventSource } from "@repo/network";
 import type {
   ClientSceneEvent,
   GridConfig,
-  ServerEvent,
+  ServerSceneEvent,
 } from "@repo/sharedTypes";
 import { defaultGridConfig } from "./constants.js";
-import { applyServerEvent } from "./networking/applyServerEvents.js";
+import { applyServerSceneEvent } from "./networking/applyServerEvents.js";
 import { SceneManager } from "./sceneManager.js";
 
 let sceneManager: SceneManager | null = null;
-let connection: ServerEventSource<ServerEvent, ClientSceneEvent> | null = null;
+let connection: ServerEventSource<ServerSceneEvent, ClientSceneEvent> | null =
+  null;
 let unsubscribeEvents: (() => void) | null = null;
 
 /** Options for initializing the scene. */
@@ -19,7 +20,7 @@ export type SceneInitOptions = {
    * owned by the caller, which is responsible for connecting and cleaning it
    * up; the scene only subscribes to it.
    */
-  connection: ServerEventSource<ServerEvent, ClientSceneEvent>;
+  connection: ServerEventSource<ServerSceneEvent, ClientSceneEvent>;
 };
 
 /** Commands that can be used by consumers to update the scene. */
@@ -35,7 +36,7 @@ export const sceneCommands = {
     const scene = await sceneManager.init(element);
 
     unsubscribeEvents = connection.onEvent((event) =>
-      applyServerEvent(scene, event),
+      applyServerSceneEvent(scene, event),
     );
     connection.markReady();
   },

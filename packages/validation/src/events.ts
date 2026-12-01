@@ -2,7 +2,7 @@ import type {
   ClientSceneEvent,
   MovementKind,
   SceneObject,
-  ServerEvent,
+  ServerSceneEvent,
   ServerSceneState,
   User,
 } from "@repo/sharedTypes";
@@ -123,10 +123,12 @@ const sanitizeServerSceneState = (value: unknown): ServerSceneState => {
 };
 
 /**
- * Parse a raw server message into a ServerEvent, sanitizing every field.
+ * Parse a raw server message into a ServerSceneEvent, sanitizing every field.
  * Returns null for anything that can't be resolved to a valid event.
  */
-export const sanitizeServerEvent = (raw: string): ServerEvent | null => {
+export const sanitizeServerSceneEvent = (
+  raw: string,
+): ServerSceneEvent | null => {
   const message = parseMessage(raw);
   if (!message) return null;
 

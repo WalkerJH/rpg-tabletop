@@ -3,9 +3,9 @@ import { imageAssetPaths, sceneCommands, sceneSnapshots } from "@repo/scene";
 import type {
   ClientSceneEvent,
   GridType,
-  ServerEvent,
+  ServerSceneEvent,
 } from "@repo/sharedTypes";
-import { sanitizeServerEvent } from "@repo/validation";
+import { sanitizeServerSceneEvent } from "@repo/validation";
 import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Button } from "../../designSystem/button";
@@ -34,7 +34,7 @@ const objectOptions: { label: string; imagePath: string }[] = [
   { label: "Small circle", imagePath: imageAssetPaths.circleSmall },
 ];
 
-const getClientIdFromEvent = (event: ServerEvent): string | null =>
+const getClientIdFromEvent = (event: ServerSceneEvent): string | null =>
   event.type === "welcome" ? event.clientId : null;
 
 export const TabletopScene = () => {
@@ -43,13 +43,13 @@ export const TabletopScene = () => {
   const { id: sessionId = "" } = useParams();
   const sceneContainerRef = useRef<HTMLDivElement>(null);
   const websocketManagerRef = useRef(
-    new ClientWebsocketManager<ServerEvent, ClientSceneEvent>({
+    new ClientWebsocketManager<ServerSceneEvent, ClientSceneEvent>({
       serverUrl: getSessionServerUrl(sessionId),
       reconnectBaseDelayMs: networking.reconnectBaseDelayMs,
       reconnectMaxDelayMs: networking.reconnectMaxDelayMs,
       outboxLimit: networking.outboxLimit,
       inboundEventBufferLimit: networking.inboundEventBufferLimit,
-      parseServerEvent: sanitizeServerEvent,
+      parseServerSceneEvent: sanitizeServerSceneEvent,
       getClientIdFromEvent,
     }),
   );

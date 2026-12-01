@@ -2,6 +2,7 @@ import type { GridConfig } from "@repo/sharedTypes";
 
 /** Constants related to sending scene updates to the server. */
 export const networking = {
+  /** Time between networked position updates, in milliseconds */
   objectDragUpdateInterval: 100,
 };
 
@@ -9,8 +10,7 @@ export const networking = {
 export const sceneRendering = {
   /**
    * Size of a single grid space: the edge length of square cells, and the
-   * inner (flat-to-flat) diameter of hex cells, so that objects sized to the
-   * grid space fit within a hex's flats.
+   * inner (flat-to-flat) diameter of hex cells.
    */
   gridSpaceSize: 100,
   /** Default number of grid rows. */

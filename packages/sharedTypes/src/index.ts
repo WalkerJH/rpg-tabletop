@@ -22,6 +22,8 @@ export type Possession = "idle" | { clientId: string };
 
 export type MovementKind = "keyboard" | "drag";
 
+export type KeyboardMovementDirection = "up" | "down" | "left" | "right";
+
 export type SceneObject = {
   position: SimplePoint;
   imagePath: string;
@@ -139,3 +141,10 @@ export type ServerSceneEvent =
   | ServerObjPossessionChangeEvent
   | ServerGridConfigChangeEvent
   | ServerChatEvent;
+
+/** Object state update from the server. */
+export type ServerObjectUpdate = {
+  position?: SimplePoint;
+  movement?: MovementKind;
+  possession?: Possession;
+};

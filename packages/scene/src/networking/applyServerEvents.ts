@@ -1,16 +1,17 @@
 import type {
   SceneObject,
-  ServerEvent,
+  ServerObjectUpdate,
+  ServerSceneEvent,
   ServerSceneState,
 } from "@repo/sharedTypes";
 import { Point } from "pixi.js";
 import { ClientSceneObject } from "../clientSceneObject.js";
-import type { ClientScene, ObjectServerTarget } from "../types.js";
+import type { ClientScene } from "../types.js";
 
 /** Apply a single server event to the scene. */
-export const applyServerEvent = (
+export const applyServerSceneEvent = (
   scene: ClientScene,
-  event: ServerEvent,
+  event: ServerSceneEvent,
 ): void => {
   switch (event.type) {
     case "welcome":
@@ -60,7 +61,7 @@ const applyServerState = (
   for (const [id, serverObject] of Object.entries(state.objects)) {
     const object = scene.objects.get(id);
     if (object) {
-      object.applyServerTarget({
+      object.applyServerUpdate({
         position: serverObject.position,
         movement: "keyboard",
         possession: serverObject.possession,
@@ -86,7 +87,7 @@ const createObject = (
     serverObject.imagePath,
   );
 
-  object.applyServerTarget({
+  object.applyServerUpdate({
     position: serverObject.position,
     movement: "keyboard",
     possession: serverObject.possession,
@@ -103,13 +104,13 @@ const destroyObject = (scene: ClientScene, id: string): void => {
   }
 };
 
-/** Push a target to an object, if it exists. */
+/** Push an update to an object, if it exists. */
 const updateObjectTarget = (
   scene: ClientScene,
   id: string,
-  target: ObjectServerTarget,
+  update: ServerObjectUpdate,
 ): void => {
   const object = scene.objects.get(id);
   if (!object) return;
-  object.applyServerTarget(target);
+  object.applyServerUpdate(update);
 };

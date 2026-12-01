@@ -1,4 +1,8 @@
-import type { GridType, HexGridType } from "@repo/sharedTypes";
+import type {
+  GridType,
+  HexGridType,
+  KeyboardMovementDirection,
+} from "@repo/sharedTypes";
 import { type Graphics, Point, type StrokeStyle } from "pixi.js";
 import { lerp } from "./mathUtils.js";
 
@@ -51,9 +55,6 @@ export const getHexLayout = (
   orientation,
   size: gridSize / Math.sqrt(3),
 });
-
-/** A movement direction in screen space, for keyboard-driven hex movement. */
-export type HexMoveDirection = "up" | "down" | "left" | "right";
 
 const SQRT3 = Math.sqrt(3);
 
@@ -150,7 +151,7 @@ export const offsetToHex = (
 export const moveHexInDirection = (
   hex: HexPoint,
   layout: HexLayout,
-  direction: HexMoveDirection,
+  direction: KeyboardMovementDirection,
 ): HexPoint => {
   const { col, row } = getHexOffset(hex, layout);
 

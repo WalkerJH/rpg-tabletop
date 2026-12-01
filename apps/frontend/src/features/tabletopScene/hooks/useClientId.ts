@@ -1,5 +1,5 @@
 import type { ClientWebsocketManager } from "@repo/network";
-import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
+import type { ClientSceneEvent, ServerSceneEvent } from "@repo/sharedTypes";
 import { type RefObject, useEffect, useState } from "react";
 
 /**
@@ -10,7 +10,7 @@ import { type RefObject, useEffect, useState } from "react";
  */
 export const useClientId = (
   websocketManagerRef: RefObject<
-    ClientWebsocketManager<ServerEvent, ClientSceneEvent>
+    ClientWebsocketManager<ServerSceneEvent, ClientSceneEvent>
   >,
 ): string | null => {
   const [clientId, setClientId] = useState<string | null>(

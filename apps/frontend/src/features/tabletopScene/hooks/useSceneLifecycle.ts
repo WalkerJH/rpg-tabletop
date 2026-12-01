@@ -1,6 +1,6 @@
 import type { ClientWebsocketManager } from "@repo/network";
 import { sceneCommands } from "@repo/scene";
-import type { ClientSceneEvent, ServerEvent } from "@repo/sharedTypes";
+import type { ClientSceneEvent, ServerSceneEvent } from "@repo/sharedTypes";
 import { type RefObject, useEffect, useRef } from "react";
 
 /**
@@ -11,7 +11,7 @@ import { type RefObject, useEffect, useRef } from "react";
 export const useSceneLifecycle = (
   containerRef: RefObject<HTMLDivElement>,
   websocketManagerRef: RefObject<
-    ClientWebsocketManager<ServerEvent, ClientSceneEvent>
+    ClientWebsocketManager<ServerSceneEvent, ClientSceneEvent>
   >,
 ): void => {
   const sceneLifecycle = useRef<Promise<void>>(Promise.resolve());

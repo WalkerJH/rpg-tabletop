@@ -16,11 +16,9 @@ The project is organized as a monorepo.
 
 ## Database
 
-Local Postgres runs in podman with [Kysely](https://kysely.dev) as the query builder (no ORM).
+The local Postgres database runs in podman.
 
 1. Install [podman](https://podman.io) with the compose provider (`podman compose --help` should work)
-2. `cp .env.example .env`
+2. `cp .env.example .env` and set the database password in `.env`.
 3. Run `npm run db:up`
-4. Run `npm run db:migrate`
-
-Schema lives in `packages/db/src/schema.ts` and must be kept in sync with the migrations in `packages/db/migrations/`.
+4. Run `npm run db:migrate`  

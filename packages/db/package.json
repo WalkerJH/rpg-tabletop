@@ -13,7 +13,7 @@
     "build": "tsc",
     "check-types": "tsc --noEmit",
     "fix": "biome check --write .",
-    "migrate": "tsx src/migrate.ts"
+    "migrate": "tsx --env-file=../../.env src/migrate.ts"
   },
   "devDependencies": {
     "@repo/config": "^0.0.0",

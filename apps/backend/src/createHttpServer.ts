@@ -59,9 +59,9 @@ const handleUpgrade = (
 
 export const createHttpServer = () => {
   const hostname = process.env.HOST;
-  if (hostname) {
+  if (!hostname) {
     throw new Error(
-      "Failed to initiailze HTTP server due to missing hostname.",
+      "Failed to initialize HTTP server due to missing hostname.",
     );
   }
   const server = serve({ fetch: app.fetch, port: 8080, hostname });

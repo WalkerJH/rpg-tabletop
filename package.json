@@ -13,7 +13,10 @@
     "build": "turbo build",
     "build:package": "turbo build --filter=$npm_config_package",
     "check-types": "turbo check-types",
-    "fix": "turbo fix"
+    "fix": "turbo fix",
+    "db:up": "podman compose up -d",
+    "db:down": "podman compose down",
+    "db:migrate": "npm run migrate --workspace=@repo/db"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",

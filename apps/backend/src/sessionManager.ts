@@ -10,6 +10,9 @@ import {
 import { WebSocket, WebSocketServer } from "ws";
 import { logger } from "./logger.js";
 
+/**
+ * Manages a single multiplayer session.
+ */
 export class SessionManager {
   private webSocketServer: WebSocketServer;
 

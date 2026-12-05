@@ -1,5 +1,5 @@
 import { usePaletteDrag } from "../features/tabletopScene/hooks/usePaletteDrag";
-import { WebUtils } from "../webUtils";
+import { classes } from "../utils";
 import styles from "./objectPalette.module.css";
 
 export type ObjectOption = {
@@ -28,7 +28,7 @@ export function ObjectPalette({
   );
 
   return (
-    <div className={WebUtils.classes([styles.objectPalette, className])}>
+    <div className={classes([styles.objectPalette, className])}>
       {options.map((option) => (
         <img
           key={option.imagePath}

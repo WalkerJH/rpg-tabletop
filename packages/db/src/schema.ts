@@ -5,12 +5,12 @@ import type { Generated } from "kysely";
  * Database schema. Must be kept up-to-date with `migrations/`.
  */
 export type Database = {
-  users: UsersTable;
-  scenes: ScenesTable;
-  scene_folders: SceneFoldersTable;
+  users: User;
+  scenes: SavedScene;
+  scene_folders: SavedSceneFolder;
 };
 
-export type UsersTable = {
+export type User = {
   id: Generated<string>;
   /** Main user identifier in the system. */
   email: string;
@@ -21,7 +21,7 @@ export type UsersTable = {
   createdAt: Generated<Date>;
 };
 
-export type ScenesTable = {
+export type SavedScene = {
   id: Generated<string>;
   userId: string;
   name: string;
@@ -33,7 +33,7 @@ export type ScenesTable = {
   createdAt: Generated<Date>;
 };
 
-export type SceneFoldersTable = {
+export type SavedSceneFolder = {
   id: Generated<string>;
   ownerUserId: string;
   name: string;

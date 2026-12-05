@@ -1,9 +1,11 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AppHeader } from "./appHeader";
 import { Home } from "./features/home/home";
 import { TabletopScene } from "./features/tabletopScene/tabletopScene";
 
-const App = () => (
+const Router = () => (
   <BrowserRouter>
+    <AppHeader />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/scene/:id" element={<TabletopScene />} />
@@ -11,4 +13,4 @@ const App = () => (
   </BrowserRouter>
 );
 
-export default App;
+export default Router;

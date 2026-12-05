@@ -1,7 +1,4 @@
-export type User = {
-  id: string;
-  name?: string;
-};
+import type { User } from '@repo/db';
 
 export type HexGridType = "hexFlat" | "hexPointy";
 

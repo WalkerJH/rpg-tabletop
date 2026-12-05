@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import { WebUtils } from "../webUtils";
+import { classes } from "../utils";
 import styles from "./button.module.css";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
@@ -12,7 +12,7 @@ export const Button = ({
   return (
     <button
       type={type}
-      className={WebUtils.classes([styles.button, className])}
+      className={classes([styles.button, className])}
       {...otherProps}
     />
   );

@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, useId } from "react";
-import { WebUtils } from "../webUtils";
+import { classes } from "../utils";
 import styles from "./checkbox.module.css";
 
 export type CheckboxProps = Omit<
@@ -19,7 +19,7 @@ export const Checkbox = ({
   const inputId = id ?? generatedId;
 
   return (
-    <label className={WebUtils.classes([styles.label, className])}>
+    <label className={classes([styles.label, className])}>
       <input
         id={inputId}
         type="checkbox"

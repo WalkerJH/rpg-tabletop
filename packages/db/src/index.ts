@@ -2,6 +2,8 @@ import { Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
 import type { Database } from "./schema.js";
 
+export * from './schema.js';
+
 export function createDb(
   databaseUrl: string | undefined = process.env.DATABASE_URL,
 ): Kysely<Database> {

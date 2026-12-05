@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import { WebUtils } from "../webUtils";
+import { classes } from "../utils";
 import styles from "./radioButtons.module.css";
 
 export type RadioButtonOption<T extends string = string> = {
@@ -27,7 +27,7 @@ export function RadioButtons<T extends string>({
   return (
     <div
       role="radiogroup"
-      className={WebUtils.classes([styles.radiogroup, className])}
+      className={classes([styles.radiogroup, className])}
       {...divProps}
     >
       {options.map((opt) => {

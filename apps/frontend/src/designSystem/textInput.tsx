@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, useId } from "react";
-import { WebUtils } from "../webUtils";
+import { classes } from "../utils";
 import styles from "./textInput.module.css";
 
 export type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -16,7 +16,7 @@ export const TextInput = ({
   const inputId = id ?? generatedId;
 
   return (
-    <div className={WebUtils.classes([styles.root, className])}>
+    <div className={classes([styles.root, className])}>
       {label && (
         <label className={styles.label} htmlFor={inputId}>
           {label}

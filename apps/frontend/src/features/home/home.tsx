@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../../designSystem/button";
 import { TextInput } from "../../designSystem/textInput";
 
@@ -9,7 +9,7 @@ export const Home = () => {
 
   const createSession = async () => {
     try {
-      const response = await fetch("/sessions/create");
+      const response = await fetch("/api/sessions/create");
       if (!response.ok) {
         throw new Error(`Request failed with status ${response.status}`);
       }
@@ -40,7 +40,13 @@ export const Home = () => {
       }}
     >
       <h1>Welcome</h1>
+
+      <Link to="/auth/create">Create Account</Link>
+
+      <Link to="/auth/login">Log In</Link>
+
       <Button onClick={createSession}>Create Session</Button>
+
       <div style={{ display: "flex", alignItems: "flex-end", gap: "1rem" }}>
         <TextInput
           label="Session ID"

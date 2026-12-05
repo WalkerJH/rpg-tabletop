@@ -1,4 +1,7 @@
-import type { User } from '@repo/db';
+export type SessionUser = {
+  id: string;
+  username?: string;
+};
 
 export type HexGridType = "hexFlat" | "hexPointy";
 
@@ -30,7 +33,7 @@ export type SceneObject = {
 export type ServerSceneState = {
   objects: Record<string, SceneObject>;
   gridConfig: GridConfig;
-  users: Record<string, User>;
+  users: Record<string, SessionUser>;
 };
 
 export type ServerWelcomeEvent = {

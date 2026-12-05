@@ -25,11 +25,33 @@ app.use(async (c, next) => {
   );
 });
 
-app.get("/sessions/create", (c) => {
+app.get("/api/sessions/create", (c) => {
   const sessionId = crypto.randomUUID();
   sessions.set(sessionId, new SessionManager());
   logger.info({ sessionId }, "Session created");
   return c.json({ sessionId });
+});
+
+type AuthPayload = {
+  email?: string;
+  username?: string;
+  password?: string;
+  confirmPassword?: string;
+};
+
+app.post("/api/auth/create", async (c) => {
+  const body: AuthPayload = await c.req.json().catch(() => ({}));
+  logger.info(
+    { email: body.email, username: body.username },
+    "Account creation requested",
+  );
+  return c.json({ success: true });
+});
+
+app.post("/api/auth/login", async (c) => {
+  const body: AuthPayload = await c.req.json().catch(() => ({}));
+  logger.info({ email: body.email }, "Login requested");
+  return c.json({ success: true });
 });
 
 app.notFound((c) => c.text("Not found", 404));

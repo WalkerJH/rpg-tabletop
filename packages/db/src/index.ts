@@ -12,9 +12,12 @@ export function createDb(
       "Failed to initialize database due to missing database URL.",
     );
   }
+
+  const needsSsl = databaseUrl.includes('sslmode=');
+
   return new Kysely<Database>({
     dialect: new PostgresDialect({
-      pool: new Pool({ connectionString: databaseUrl }),
+      pool: new Pool({ connectionString: databaseUrl, ssl: needsSsl }),
     }),
   });
 }

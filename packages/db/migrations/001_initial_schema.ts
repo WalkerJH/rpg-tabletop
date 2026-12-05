@@ -8,7 +8,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       col.primaryKey().defaultTo(sql`gen_random_uuid()`),
     )
     .addColumn("email", "text", (col) => col.notNull().unique())
-    .addColumn("screen_name", "text", (col) => col.notNull())
+    .addColumn("username", "text", (col) => col.notNull())
     .addColumn("password_hash", "text", (col) => col.notNull())
     .addColumn("created_at", "timestamptz", (col) =>
       col.notNull().defaultTo(sql`now()`),

@@ -6,8 +6,8 @@ import type { Generated } from "kysely";
  */
 export type Database = {
   users: User;
-  scenes: SavedScene;
-  scene_folders: SavedSceneFolder;
+  scenes: Scene;
+  scene_folders: SceneFolder;
 };
 
 export type User = {
@@ -15,13 +15,13 @@ export type User = {
   /** Main user identifier in the system. */
   email: string;
   /** User name displayed in the virtual tabletop. */
-  screenName: string;
+  username: string;
   /** Argon2id hash produced by the backend. */
   passwordHash: string;
   createdAt: Generated<Date>;
 };
 
-export type SavedScene = {
+export type Scene = {
   id: Generated<string>;
   userId: string;
   name: string;
@@ -33,7 +33,7 @@ export type SavedScene = {
   createdAt: Generated<Date>;
 };
 
-export type SavedSceneFolder = {
+export type SceneFolder = {
   id: Generated<string>;
   ownerUserId: string;
   name: string;

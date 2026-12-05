@@ -4,7 +4,7 @@ import type {
   SceneObject,
   ServerSceneEvent,
   ServerSceneState,
-  User,
+  SessionUser,
 } from "@repo/sharedTypes";
 import { sanitizeGridConfig } from "./grid.js";
 import { asNonEmptyString, sanitizeEnum } from "./primitives.js";
@@ -89,11 +89,11 @@ export const sanitizeClientSceneEvent = (
   }
 };
 
-const sanitizeUser = (value: unknown): User => {
-  const raw = (value ?? {}) as Partial<User>;
+const sanitizeUser = (value: unknown): SessionUser => {
+  const raw = (value ?? {}) as Partial<SessionUser>;
   return {
     id: asNonEmptyString(raw.id) ?? "",
-    name: asNonEmptyString(raw.name) ?? undefined,
+    username: asNonEmptyString(raw.username) ?? undefined,
   };
 };
 
@@ -110,7 +110,7 @@ const sanitizeServerSceneState = (value: unknown): ServerSceneState => {
     }
   }
 
-  const users: Record<string, User> = {};
+  const users: Record<string, SessionUser> = {};
   if (typeof raw.users === "object" && raw.users !== null) {
     for (const [id, user] of Object.entries(raw.users)) {
       const userId = asNonEmptyString(id);

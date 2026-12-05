@@ -30,7 +30,7 @@ export default defineConfig(() => ({
         target: "http://localhost:8080",
         ws: true,
       },
-      "/sessions": {
+      "/api": {
         target: "http://localhost:8080",
       },
     },

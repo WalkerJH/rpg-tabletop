@@ -13,5 +13,9 @@ export const networking = {
 };
 
 /** Builds the WebSocket URL for joining a specific session by its ID. */
-export const getSessionServerUrl = (sessionId: string) =>
-  `${networking.defaultServerUrl}/ws/${sessionId}`;
+export const getSessionServerUrl = (sessionId?: string) => {
+  if (!sessionId) {
+    throw new Error('Failed to build session URL due to missing session ID.')
+  }
+  return `${networking.defaultServerUrl}/ws/${sessionId}`;
+}

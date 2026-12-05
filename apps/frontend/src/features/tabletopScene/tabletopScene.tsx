@@ -38,10 +38,10 @@ const getClientIdFromEvent = (event: ServerSceneEvent): string | null =>
   event.type === "welcome" ? event.clientId : null;
 
 export const TabletopScene = () => {
-  // The route is /scene/:id, so the session ID is always present here;
-  // the empty fallback only exists to satisfy the types.
-  const { id: sessionId = "" } = useParams();
+  const { id: sessionId } = useParams();
+
   const sceneContainerRef = useRef<HTMLDivElement>(null);
+
   const websocketManagerRef = useRef(
     new ClientWebsocketManager<ServerSceneEvent, ClientSceneEvent>({
       serverUrl: getSessionServerUrl(sessionId),

@@ -1,5 +1,6 @@
 :root {
-  --text: hsl(0 0 100%);
+  --text: hsl(0 0 88%);
+  --text-warn: hsl(5 90% 74%);
   --page-bg: black;
   --surface-1: hsl(220 40% 5%);
   --surface-2: hsl(220 40% 10%);
@@ -10,7 +11,8 @@
   --accent: hsl(220 90% 50%);
 
   --font-size-1: 1rem;
-  --font-size-2: 1.2rem;
+  --font-size-2: 1.6rem;
+  --font-size-3: 2rem;
 
   --space-1: 0.2rem;
   --space-2: 0.4rem;

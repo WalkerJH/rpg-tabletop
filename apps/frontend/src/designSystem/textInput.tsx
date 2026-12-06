@@ -4,11 +4,13 @@ import styles from "./textInput.module.css";
 
 export type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
   label?: string;
+  error?: string;
 };
 
 export const TextInput = ({
-  label,
   id,
+  label,
+  error,
   className,
   ...otherProps
 }: TextInputProps) => {
@@ -23,6 +25,7 @@ export const TextInput = ({
         </label>
       )}
       <input id={inputId} className={styles.input} {...otherProps} />
+      {error && <p className={styles.error}>{error}</p>}
     </div>
   );
 };

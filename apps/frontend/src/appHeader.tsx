@@ -1,8 +1,8 @@
-import classes from "./appHeader.module.css";
+import styles from "./appHeader.module.css";
 
 export const AppHeader = () => {
   return (
-    <div className={classes.headerContainer}>
+    <div className={styles.headerContainer}>
       <span>User Name</span>
     </div>
   );

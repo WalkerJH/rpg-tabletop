@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/api";
 import { Button } from "../../designSystem/button";
@@ -30,9 +31,16 @@ const createAccountFormSchema = {
 } satisfies FormSchema;
 
 export const CreateAccount = () => {
+  const [errors, setErrors] = useState<Partial<
+    Record<"email" | "username" | "password" | "confirmPassword", string>
+  > | null>();
+
   const submitForm = async (formData: FormData) => {
     const validated = validateFormData(formData, createAccountFormSchema);
-    if (!validated.valid) return;
+    if (!validated.valid) {
+      setErrors(validated.errors);
+      return;
+    }
     await api.auth.create({
       email: validated.values.email,
       username: validated.values.username,
@@ -44,16 +52,27 @@ export const CreateAccount = () => {
     <Form onSubmit={submitForm}>
       <h1>Create Account</h1>
 
-      <TextInput name="email" label="Email" type="email" />
+      <TextInput
+        name="email"
+        label="Email"
+        type="email"
+        error={errors?.email}
+      />
 
-      <TextInput name="username" label="Username" />
+      <TextInput name="username" label="Username" error={errors?.username} />
 
-      <TextInput name="password" label="Password" type="password" />
+      <TextInput
+        name="password"
+        label="Password"
+        type="password"
+        error={errors?.password}
+      />
 
       <TextInput
         name="confirmPassword"
         label="Confirm Password"
         type="password"
+        error={errors?.confirmPassword}
       />
 
       <Button type="submit">Continue</Button>

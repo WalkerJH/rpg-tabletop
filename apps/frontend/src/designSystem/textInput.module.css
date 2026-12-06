@@ -1,7 +1,11 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--font-size-s);
 }
 
 .input {
@@ -11,7 +15,12 @@
 
   border: 1px solid var(--border-2);
   background: var(--surface-2);
-  font-size: var(--font-size-1);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-s);
+  color: var(--text-warn);
 }
 
 .input::placeholder {

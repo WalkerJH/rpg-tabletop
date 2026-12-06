@@ -1,47 +1,45 @@
-import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../api";
+import { api } from "../../api/api";
 import { Button } from "../../designSystem/button";
+import {
+  Form,
+  type FormSchema,
+  validateFormData,
+} from "../../designSystem/form";
 import { TextInput } from "../../designSystem/textInput";
 
-export const Login = () => {
-  const submitForm = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const formObject = Object.fromEntries(formData.entries()) as Record<
-      string,
-      string
-    >;
+const loginFormSchema = {
+  email: {
+    transform: (value) => value,
+    validation: (value) => (value ? null : "Email is required."),
+  },
+  password: {
+    transform: (value) => value,
+    validation: (value) => (value ? null : "Password is required."),
+  },
+} satisfies FormSchema;
 
+export const Login = () => {
+  const submitForm = async (formData: FormData) => {
+    const validated = validateFormData(formData, loginFormSchema);
+    if (!validated.valid) return;
     await api.auth.login({
-      email: formObject.email,
-      password: formObject.password,
+      email: validated.values.email,
+      password: validated.values.password,
     });
   };
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "2rem",
-      }}
-    >
+    <Form onSubmit={submitForm}>
       <h1>Log In</h1>
 
-      <form onSubmit={submitForm}>
-        <TextInput name="email" label="Email" />
+      <TextInput name="email" label="Email" type="email" />
 
-        <TextInput name="password" label="Password" type="password" />
+      <TextInput name="password" label="Password" type="password" />
 
-        <Button type="submit">Continue</Button>
-      </form>
+      <Button type="submit">Continue</Button>
 
       <Link to="/auth/create">Create Account</Link>
-    </div>
+    </Form>
   );
 };

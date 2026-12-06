@@ -25,7 +25,7 @@ app.use(async (c, next) => {
   );
 });
 
-app.get("/api/sessions/create", (c) => {
+app.post("/api/sessions/create", (c) => {
   const sessionId = crypto.randomUUID();
   sessions.set(sessionId, new SessionManager());
   logger.info({ sessionId }, "Session created");

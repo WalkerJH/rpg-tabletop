@@ -19,7 +19,7 @@
     "db:migrate": "npm run migrate --workspace=@repo/db"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.0.0",
+    "@biomejs/biome": "^2.6.10",
     "turbo": "^2.11.8"
   },
   "allowScripts": {

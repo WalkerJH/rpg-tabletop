@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { api } from "../../api/api";
 import { Button } from "../../designSystem/button";
 import { TextInput } from "../../designSystem/textInput";
 
@@ -9,11 +10,7 @@ export const Home = () => {
 
   const createSession = async () => {
     try {
-      const response = await fetch("/api/sessions/create");
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
-      const { sessionId } = (await response.json()) as { sessionId: string };
+      const { sessionId } = await api.sessions.create();
       navigate(`/scene/${sessionId}`);
     } catch (error) {
       console.error("Failed to create a session", error);

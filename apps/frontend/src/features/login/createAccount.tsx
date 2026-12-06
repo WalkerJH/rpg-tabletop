@@ -1,56 +1,64 @@
-import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../api";
+import { api } from "../../api/api";
 import { Button } from "../../designSystem/button";
+import {
+  Form,
+  type FormSchema,
+  validateFormData,
+} from "../../designSystem/form";
 import { TextInput } from "../../designSystem/textInput";
 
-export const CreateAccount = () => {
-  const submitForm = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const formObject = Object.fromEntries(formData.entries()) as Record<
-      string,
-      string
-    >;
+const createAccountFormSchema = {
+  email: {
+    transform: (value) => value,
+    validation: (value) => (value ? null : "Email is required."),
+  },
+  username: {
+    transform: (value) => value,
+    validation: (value) => (value ? null : "Username is required."),
+  },
+  password: {
+    transform: (value) => value,
+    validation: (value) =>
+      value.length < 10 ? "Password is too short." : null,
+  },
+  confirmPassword: {
+    transform: (value) => value,
+    validation: (value, formData) =>
+      value !== formData.get("password") ? "Passwords do not match." : null,
+  },
+} satisfies FormSchema;
 
-    await api.auth.createAccount({
-      email: formObject.email,
-      username: formObject.username,
-      password: formObject.password,
+export const CreateAccount = () => {
+  const submitForm = async (formData: FormData) => {
+    const validated = validateFormData(formData, createAccountFormSchema);
+    if (!validated.valid) return;
+    await api.auth.create({
+      email: validated.values.email,
+      username: validated.values.username,
+      password: validated.values.password,
     });
   };
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "2rem",
-      }}
-    >
+    <Form onSubmit={submitForm}>
       <h1>Create Account</h1>
 
-      <form onSubmit={submitForm}>
-        <TextInput name="email" label="Email" type="email" />
+      <TextInput name="email" label="Email" type="email" />
 
-        <TextInput name="username" label="Username" />
+      <TextInput name="username" label="Username" />
 
-        <TextInput name="password" label="Password" type="password" />
+      <TextInput name="password" label="Password" type="password" />
 
-        <TextInput
-          name="confirmPassword"
-          label="Confirm Password"
-          type="password"
-        />
+      <TextInput
+        name="confirmPassword"
+        label="Confirm Password"
+        type="password"
+      />
 
-        <Button type="submit">Continue</Button>
-      </form>
+      <Button type="submit">Continue</Button>
 
       <Link to="/auth/login">Log In</Link>
-    </div>
+    </Form>
   );
 };

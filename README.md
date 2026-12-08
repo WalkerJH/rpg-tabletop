@@ -1,4 +1,4 @@
-# Quick Tabletop
+# Quick RPG Tabletop
 
 ## Overview
 
@@ -6,7 +6,7 @@ This project is a virtual tabletop (VTT) that allows users to play role-playing 
 
 ## Project Organization
 
-The project is organized as a monorepo.
+The project is organized as a monorepo. It includes two apps: frontend and backend. The frontend renders user interface elements using React and renders gameplay scenes using Pixi. The backend manages data and connects players to one another using Node and Hono.
 
 ## Running the Dev Server
 
